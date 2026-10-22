@@ -12,7 +12,7 @@ Read this file before changing the project. These instructions apply to the whol
 ## Assessment obligations
 - Use only the user-supplied System Architecture Document in `output/Assessment-2.md` for the assessment architecture. It supersedes our initial AI-authored draft. Original PDFs remain in `docs/references/` as background, not competing architecture documents.
 - Assessment 1 requires an independently written report BEFORE the AI-polished report. Do not author or label AI writing as the student's independent work.
-- The initial architecture was committed before implementation. `output/Assessment-2.md` is now canonical; `output/Assessemnt-2.md` is only a compatibility link for the source PDF's spelling. Do not create competing assessment drafts.
+- The initial architecture was committed before implementation. Keep only `output/Assessment-2.md` as the assessment document; do not recreate the misspelled duplicate or competing drafts.
 - Record the first five real project LLM interactions in `output/LLM-interaction/`; never invent missing interactions. Record tool/model, accepted/modified/rejected suggestions, and verification.
 - Keep README learnings and this file current. The guidelines require commits on multiple days; only real work on those days counts.
 
@@ -37,6 +37,10 @@ Read this file before changing the project. These instructions apply to the whol
 - Assessment 2 deadline is 2026-09-28; Assessment 3 is 2026-10-06 with a 2026-10-08 demo. Do not claim current compliance or rewrite these dates.
 - Read `output/Assessment-2.md` for the agreed architecture and scope. `docs/decisions.md` is engineering history, not a replacement assessment document.
 - The requested preset resolves to `base-luma`, mauve, Hugeicons, Public Sans, Roboto Slab headings, and pointer buttons; it uses Base UI, not Radix. Use Base UI's `render` composition API when adding shadcn components.
+- User preference: use generated shadcn components and their default preset variants wherever possible. Do not add component color, border, radius, shadow, padding or typography overrides. Tailwind classes outside primitives are for layout/dimensions only. Preserve the existing font definitions and theme tokens.
+- Use `@hugeicons/react` with `@hugeicons/core-free-icons` for every UI icon, including graph zoom/fit controls. Do not use React Flow's stock Controls icons, another icon library or hand-drawn SVG icons.
+- Keep product UI free of course names, development milestone banners, next-step roadmaps and motivational filler. A concise fixture-data disclosure is still required while using fixtures.
+- Keep the workspace focused on state/composition. Graph behavior, controls, nodes, status, job selection and details have separate components under `components/pipeline/`; do not rebuild one large component.
 - The scaffold generated Next.js 16.4.0; OpenNext 1.20.13 requires `>=15.5.28 <16 || >=16.4.1`. We selected Next.js / eslint-config-next 16.4.2 and project-local Wrangler 4.151.3. Do not trust the older global Wrangler.
 - `toPipelineGraph` accepts at most 500 jobs and a complete execution-ID dependency map with source provenance. It rejects cycles, duplicate IDs and missing references. Workflow job keys/display names must be resolved before calling it.
 - Domain tests use an explicit clock; missing/invalid/negative timing stays unknown. Skipped jobs do not claim runtime. `bun run check` runs lint, Next route type generation, TypeScript and Vitest.

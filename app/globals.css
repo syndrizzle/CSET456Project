@@ -131,23 +131,3 @@
     @apply font-sans;
   }
 }
-
-.pipeline-canvas {
-  --xy-background-color: var(--background);
-  --xy-node-color: var(--foreground);
-  --xy-edge-stroke: var(--muted-foreground);
-  --xy-controls-button-background-color: var(--card);
-  --xy-controls-button-color: var(--foreground);
-  --xy-controls-button-border-color: var(--border);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-  }
-}

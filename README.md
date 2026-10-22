@@ -21,6 +21,8 @@ Assessment 1's independent report must be written by the student before an AI-po
 - A job can be skipped for several reasons; status alone does not prove an upstream failure caused it.
 - The assessment requires the architecture document to be committed before implementation, CI during development, meaningful tests, and an honest history of work across multiple days.
 - A deployment of the visualizer and the pipelines being visualized are separate concerns.
+- Use the supplied shadcn preset directly: generated component styles and variants, existing fonts, and Hugeicons for every UI icon. Keep additional classes limited to page layout and graph dimensions.
+- Keep course details and development roadmaps in documentation. The product UI uses concise task-related text and an honest fixture disclosure.
 
 ## Local setup
 
@@ -63,7 +65,11 @@ The CI workflow checks pushes and pull requests with the same pinned Node/Bun ve
 
 The workspace demonstrates failed, successful and active fixture snapshots with a React Flow graph, zoom/pan, selectable jobs and a step inspector. It has explicit fixture disclosures and an option to hide the dependency map. Jobs can also be selected from buttons or by focusing a graph node and pressing Enter/Space. Theme controls preserve the supplied light/dark palette. Live repository input and GitHub integration are the next milestone.
 
+The workspace composes small components under `components/pipeline/`: graph, controls, node, status, job list and job details. Cards, badges, tabs, toggles, job rows, button groups and tooltips use unmodified shadcn defaults. Graph controls use Hugeicons instead of React Flow's stock icons. `app/globals.css` contains the preset only; the custom status palette and component skins were removed.
+
 Verified in the collaborative browser: scenario states, 4 edges with the map and 0 without it, graph selection and keyboard inspection, theme switching, and no page overflow at 390px. Lint, TypeScript, all 33 domain tests and the Next.js production build pass.
+
+The shadcn refactor passes all 40 tests, lint, TypeScript and the OpenNext Worker build. Headless Chromium checks also verified footer removal, all scenarios, job/keyboard selection, dependency toggle, Hugeicons zoom/fit controls, theme switching, and a 390px layout without header clipping or page overflow. This browser fallback was used after two shared-preview snapshot timeouts and an unavailable alternate browser connector.
 
 ## Next commit-sized milestones
 

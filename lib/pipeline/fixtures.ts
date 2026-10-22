@@ -1,6 +1,7 @@
 import { toPipelineGraph, type Job, type VerifiedDependencies } from "./model"
 
 export type Scenario = "failure" | "success" | "running"
+export const FIXTURE_NOW = Date.parse("2026-10-22T10:01:18Z")
 const names = [
   "Build application",
   "Unit tests",
@@ -60,5 +61,5 @@ export function fixtureGraph(scenario: Scenario) {
       ],
     }
   })
-  return toPipelineGraph(jobs, dependencies, Date.parse("2026-10-22T10:01:18Z"))
+  return toPipelineGraph(jobs, dependencies, FIXTURE_NOW)
 }
