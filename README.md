@@ -36,6 +36,17 @@ Open http://localhost:3000. Current foundation uses Next.js 16.4.2 / React 19.3.
 
 Checks verified for the initial scaffold: `bun run lint --max-warnings 0`, `bun run typecheck`, `bun run build`.
 
+## Cloudflare previews
+
+Configured for Sahils Account using OpenNext and Cloudflare Workers. Full commands, CI setup, credential requirements and troubleshooting are in [deployment instructions](docs/deployment.md).
+
+```sh
+bun run preview          # local Cloudflare runtime on localhost:8787
+bun run deploy:preview   # checks + Worker build + commit-tagged branch preview
+```
+
+Commit changes before deploying a preview. The CI workflow builds on every push/PR and has a gated preview job. Automatic uploads need the GitHub repository secret `CLOUDFLARE_API_TOKEN` and variable `CLOUDFLARE_PREVIEWS_ENABLED=true`; local Wrangler login alone is not sufficient for GitHub Actions. No commits have been pushed by this session yet.
+
 ## Pipeline model
 
 `lib/pipeline/model.ts` validates jobs with Zod, preserves raw provider statuses/conclusions and steps, calculates nullable durations, and creates graph nodes. An optional complete dependency map uses execution job IDs and an explicit source; without it, nodes have no edges. A topological layout preserves parallel branches and joins. Cycles, duplicate IDs, missing references and incomplete maps fail explicitly.

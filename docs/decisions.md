@@ -25,3 +25,7 @@ Commit the architecture first, scaffold second, then domain logic/tests and depl
 Ran the user's exact preset command with only `--name pipelens --no-monorepo --cwd <temporary-directory>` added so the generator could not overwrite the already committed assessment documents or initialize nested Git history. Copied the generated app into this repository, preserving the original repository and instructions. The preset resolves to Base UI / base-luma, mauve, Hugeicons, Public Sans, Roboto Slab headings, and pointer cursors.
 
 The generated Next.js 16.4.0 falls outside OpenNext 1.20.13's current peer range (`>=15.5.28 <16 || >=16.4.1`), verified using npm package metadata. Updated Next.js and eslint-config-next to 16.4.2. Runtime dependencies and build tools are pinned/locked. The global Wrangler is older than current preview support, so deployment commands must use the project-local dependency.
+
+## 2026-10-22: Isolated commit previews, separate production
+
+Use current Cloudflare Worker Previews (`wrangler preview`, project-local Wrangler 4.151.3) instead of old version-URL aliases. A named branch Preview has a stable URL and each upload gets a unique deployment URL, preserving commit reviewability without promoting production. Require clean source, tag the actual commit, and smoke-test the deployed Worker. CI builds once and deploys that artifact only after checks. GitHub CI uses its own account-scoped API token; local OAuth remains local. See `docs/deployment.md` for verified references and setup.

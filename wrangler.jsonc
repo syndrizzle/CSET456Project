@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pipelens",
+  "account_id": "fd45c2fd4ed792bf5ec776fae6b64d5d",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-10-22",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  "version_metadata": { "binding": "WORKER_VERSION_METADATA" },
+  "observability": { "enabled": true },
+  "workers_dev": true,
+  // Isolated branch previews; never deploy preview commits to production traffic.
+  "previews": {},
+}

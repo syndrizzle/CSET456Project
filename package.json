@@ -13,10 +13,15 @@
     "start": "next start",
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
-    "typecheck": "next typegen && tsc --noEmit",
+    "typecheck": "bun run cf:typegen && next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "bun run lint --max-warnings 0 && bun run typecheck && bun run test"
+    "check": "bun run lint --max-warnings 0 && bun run typecheck && bun run test",
+    "build:worker": "opennextjs-cloudflare build",
+    "preview": "bun run build:worker && opennextjs-cloudflare preview",
+    "preview:serve": "opennextjs-cloudflare preview",
+    "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
+    "deploy:preview": "bun run check && bun run build:worker && node scripts/deploy-preview.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
