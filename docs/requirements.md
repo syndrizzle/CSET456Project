@@ -44,7 +44,7 @@ Finalize title/description; UI/data/logic components; architecture; a minimal fo
 
 One near-complete feature or a few substantial features through UI, logic, and testing. Prefer depth over breadth. Update README and commit changes. Deadline: 2026-10-06; demo: 2026-10-08. Commit on at least two days per week. Keep source locally and in GitHub and record the first five LLM interactions under `output/LLM-interaction/`. Share the repository through the instructor's form.
 
-## Final guidelines (pages 1-5)
+## Final guidelines (pages 1-4)
 
 Six equally weighted categories, 5 marks each: problem analysis/architecture; AI-assisted development; implementation/testing; design reasoning; DevOps/CI/CD; deployment/demonstration. Preserve rationale and alternatives, test normal/boundary/invalid/failure cases, use CI throughout development, and record significant AI decisions and model/tool versions. Be able to explain, modify, debug, and defend the system without relying on GenAI to operate it.
 

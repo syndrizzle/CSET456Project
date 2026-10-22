@@ -19,3 +19,9 @@ Never infer `needs` from the jobs response. Initially accept an explicit depende
 ## 2026-10-22: Incremental delivery
 
 Commit the architecture first, scaffold second, then domain logic/tests and deployment. Keep the initial session focused on a trustworthy foundation. Do not rush the whole final application or pretend the student has independently written requirements.
+
+## 2026-10-22: Verified scaffold and version selection
+
+Ran the user's exact preset command with only `--name pipelens --no-monorepo --cwd <temporary-directory>` added so the generator could not overwrite the already committed assessment documents or initialize nested Git history. Copied the generated app into this repository, preserving the original repository and instructions. The preset resolves to Base UI / base-luma, mauve, Hugeicons, Public Sans, Roboto Slab headings, and pointer cursors.
+
+The generated Next.js 16.4.0 falls outside OpenNext 1.20.13's current peer range (`>=15.5.28 <16 || >=16.4.1`), verified using npm package metadata. Updated Next.js and eslint-config-next to 16.4.2. Runtime dependencies and build tools are pinned/locked. The global Wrangler is older than current preview support, so deployment commands must use the project-local dependency.

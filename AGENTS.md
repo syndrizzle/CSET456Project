@@ -36,3 +36,15 @@ Read this file before changing the project. These instructions apply to the whol
 - The repository began empty on 2026-10-22; no prior assessments or implementation were present. Their submission status is unknown.
 - Assessment 2 deadline is 2026-09-28; Assessment 3 is 2026-10-06 with a 2026-10-08 demo. Do not claim current compliance or rewrite these dates.
 - Read `docs/requirements.md`, `output/Assessemnt-2.md`, and `docs/decisions.md` for scope, interfaces, and rationale.
+- The requested preset resolves to `base-luma`, mauve, Hugeicons, Public Sans, Roboto Slab headings, and pointer buttons; it uses Base UI, not Radix. Use Base UI's `render` composition API when adding shadcn components.
+- The scaffold generated Next.js 16.4.0; OpenNext 1.20.13 requires `>=15.5.28 <16 || >=16.4.1`. We selected Next.js / eslint-config-next 16.4.2 and project-local Wrangler 4.151.3. Do not trust the older global Wrangler.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

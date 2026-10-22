@@ -23,4 +23,15 @@ Assessment 1's independent report must be written by the student before an AI-po
 - The assessment requires the architecture document to be committed before implementation, CI during development, meaningful tests, and an honest history of work across multiple days.
 - A deployment of the visualizer and the pipelines being visualized are separate concerns.
 
-Setup and deployment instructions will be added as each is verified.
+## Local setup
+
+Use Node.js 24 (`.node-version`) and Bun 1.4.0. Install the locked dependencies and start Next.js:
+
+```sh
+bun install --frozen-lockfile
+bun run dev
+```
+
+Open http://localhost:3000. Current foundation uses Next.js 16.4.2 / React 19.3.0 and the exact user-selected shadcn preset: Base UI `base-luma`, mauve, Hugeicons, Public Sans and Roboto Slab. Dependencies also include React Flow, Zod, Vitest, OpenNext and project-local Wrangler for the following commits.
+
+Checks verified for the initial scaffold: `bun run lint --max-warnings 0`, `bun run typecheck`, `bun run build`.
