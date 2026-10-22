@@ -48,7 +48,7 @@ bun run deploy:preview   # checks + Worker build + commit-tagged branch preview
 
 Commit changes before deploying a preview. The CI workflow builds on every push/PR and has a gated preview job. Automatic uploads need the GitHub repository secret `CLOUDFLARE_API_TOKEN` and variable `CLOUDFLARE_PREVIEWS_ENABLED=true`; local Wrangler login alone is not sufficient for GitHub Actions. No commits have been pushed by this session yet.
 
-Live foundation: [branch preview](https://main-0d6e4079-pipelens.syndrizzle.workers.dev). [Verified commit `dae34c9`](https://7c445980-pipelens.syndrizzle.workers.dev) passed the hosted homepage, server health and exact-commit checks. The UI still uses explicitly labelled synthetic data; it does not yet fetch GitHub runs.
+Live app: [branch preview](https://main-0d6e4079-pipelens.syndrizzle.workers.dev). [Verified commit `72d5778`](https://99779a85-pipelens.syndrizzle.workers.dev) includes the shadcn refactor and theme-initialization fix. Hosted checks passed for homepage, server health, exact commit, all UI interactions and stored-theme reloads, with no browser errors. The UI still uses explicitly labelled synthetic data; it does not yet fetch GitHub runs.
 
 ## Pipeline model
 

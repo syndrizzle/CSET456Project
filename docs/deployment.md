@@ -71,3 +71,5 @@ Verified on 2026-10-22:
 - GitHub repository secret/variable name lists were empty. Automatic Actions deployment is configured but awaits the API token, enable flag and a push. No remote Actions run is claimed.
 
 The first hosted upload exposed progress text before Wrangler's JSON and missing preview metadata. Regression tests cover the parser fix. Explicit preview bindings and the Git-HEAD commit variable fix the health check; no failed check was treated as a successful deployment verification. Earlier uploads remain in the same branch Preview's history.
+
+The shadcn cleanup and theme-initialization fix were verified on hosted commit `72d57788f657ba456db8b4a5f07a27c9947b7f43`: [commit preview](https://99779a85-pipelens.syndrizzle.workers.dev). All 40 tests, lint, generated types, TypeScript and OpenNext build passed. Both local workerd and the hosted app passed fresh-browser interaction checks, a stored-dark-theme reload, and a 390px viewport check with no clipping, page overflow or browser exceptions. This caught and fixed the next-themes inline-script issue that HTTP health checks alone could not detect.
