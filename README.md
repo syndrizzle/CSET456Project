@@ -1,0 +1,26 @@
+# PipeLens
+
+A GitHub Actions CI/CD pipeline execution visualizer for CSET456. It observes runs, jobs, steps, timing, and failures; GitHub Actions executes the workflows.
+
+## Development approach
+
+Build one understandable feature at a time, test it, and keep meaningful commits. The first deliverable is a repository-to-run-to-job view with explicit dependency provenance and step details. See [the architecture and deliverable](output/Assessemnt-2.md).
+
+## Assessment records
+
+- [Requirements extracted from all five PDFs](docs/requirements.md)
+- [Architecture and first deliverable](output/Assessemnt-2.md)
+- [Design decisions](docs/decisions.md)
+- [Real LLM interaction records](output/LLM-interaction/README.md)
+- [Instructions and durable lessons for future agents](AGENTS.md)
+
+Assessment 1's independent report must be written by the student before an AI-polished version. None is supplied or claimed here. Submission status needs to be established with the instructor; the dates in the supplied guidelines have passed.
+
+## Learnings
+
+- The jobs API is execution data, not a dependency graph. Dependencies need verified configuration at the run's commit.
+- A job can be skipped for several reasons; status alone does not prove an upstream failure caused it.
+- The assessment requires the architecture document to be committed before implementation, CI during development, meaningful tests, and an honest history of work across multiple days.
+- A deployment of the visualizer and the pipelines being visualized are separate concerns.
+
+Setup and deployment instructions will be added as each is verified.

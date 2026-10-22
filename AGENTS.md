@@ -1,0 +1,38 @@
+# PipeLens project instructions
+
+Read this file before changing the project. These instructions apply to the whole repository.
+
+## Purpose and scope
+- Build PipeLens: a GitHub Actions CI/CD execution visualizer, not a pipeline execution engine.
+- Work incrementally. Explain each milestone, verify it, and make small meaningful commits. Do not backdate commits or manufacture assessment evidence.
+- Use Next.js App Router, TypeScript, Bun, Tailwind CSS, shadcn/ui preset `b5aH1J7aQE` with `--pointer`, and React Flow (`@xyflow/react`). Preserve the supplied preset.
+- Target Cloudflare Workers through OpenNext. Verify adapter/framework compatibility before upgrading. Do not switch to static export: server-side GitHub access is needed.
+- Public repositories first. Never expose a GitHub token to the browser or place secrets in source, logs, fixtures, or `NEXT_PUBLIC_*` variables.
+
+## Assessment obligations
+- Original PDFs are in `docs/references/`; their requirements take precedence over the pasted project summary.
+- Assessment 1 requires an independently written report BEFORE the AI-polished report. Do not author or label AI writing as the student's independent work.
+- Commit `output/Assessemnt-2.md` before implementation. The misspelling is the exact filename in the source PDF; `output/Assessment-2.md` points to it.
+- Record the first five real project LLM interactions in `output/LLM-interaction/`; never invent missing interactions. Record tool/model, accepted/modified/rejected suggestions, and verification.
+- Keep README learnings and this file current. The guidelines require commits on multiple days; only real work on those days counts.
+
+## Data correctness
+- Keep GitHub status and conclusion separate. Preserve failed, skipped, cancelled, queued, running, and unknown outcomes.
+- Jobs API responses do not contain `needs`. Never infer dependencies from response order, names, or timestamps.
+- Only render dependency edges from an explicit verified mapping or workflow YAML at the run's commit. If unavailable, disclose that limitation and show unconnected jobs.
+- Do not claim a skipped job was caused by a failure without evidence. Conditions and cancellation also cause skips.
+- Treat matrix jobs, reruns, pagination, reusable workflows, and dynamic job names as explicit scope limits until implemented and tested.
+- Test transformations with normal, boundary, malformed-input, and failure cases. Fixtures must be labelled; never present them as live executions.
+
+## Workflow and verification
+- Use `bun install --frozen-lockfile` for reproducibility. Commit one Bun lockfile; do not mix package managers.
+- Before a code commit, run the relevant checks. Before deployment, run lint, type checks, unit tests, and the OpenNext Worker build; smoke-test in the Workers runtime as well as Next development.
+- CI must gate deployment on successful checks. Preview deployments must not move production traffic.
+- Cloudflare account: Sahils Account (`fd45c2fd4ed792bf5ec776fae6b64d5d`), selected by the user. Do not deploy to other accounts.
+- No pushes, PRs, or production releases unless requested. Local commits and project preview configuration/deployments are authorized in the initial request.
+- Add durable discoveries/corrections here in the same commit as the change. Keep detailed evidence and historical notes in `docs/`, linked below; do not turn this file into a raw transcript.
+
+## Learned constraints
+- The repository began empty on 2026-10-22; no prior assessments or implementation were present. Their submission status is unknown.
+- Assessment 2 deadline is 2026-09-28; Assessment 3 is 2026-10-06 with a 2026-10-08 demo. Do not claim current compliance or rewrite these dates.
+- Read `docs/requirements.md`, `output/Assessemnt-2.md`, and `docs/decisions.md` for scope, interfaces, and rationale.
