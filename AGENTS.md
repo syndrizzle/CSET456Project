@@ -40,10 +40,12 @@ Read this file before changing the project. These instructions apply to the whol
 - The scaffold generated Next.js 16.4.0; OpenNext 1.20.13 requires `>=15.5.28 <16 || >=16.4.1`. We selected Next.js / eslint-config-next 16.4.2 and project-local Wrangler 4.151.3. Do not trust the older global Wrangler.
 - `toPipelineGraph` accepts at most 500 jobs and a complete execution-ID dependency map with source provenance. It rejects cycles, duplicate IDs and missing references. Workflow job keys/display names must be resolved before calling it.
 - Domain tests use an explicit clock; missing/invalid/negative timing stays unknown. Skipped jobs do not claim runtime. `bun run check` runs lint, Next route type generation, TypeScript and Vitest.
+- The initial workspace is a labelled fixture walkthrough, not live GitHub integration. Never remove that disclosure until real data is wired. Active fixtures are fixed snapshots, not timers.
+- React Flow 12.12.0 has no `onNodeKeyDown` prop, and node `domAttributes` excludes event handlers. Keyboard inspection is delegated from the graph container; verify against installed types instead of adding unsafe casts.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 

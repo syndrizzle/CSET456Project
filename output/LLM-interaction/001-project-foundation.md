@@ -12,5 +12,6 @@
 - Scaffold verification: lint with zero warnings, TypeScript, and Next.js production build passed on Next.js 16.4.2. Applied the exact preset in a temporary scaffold to preserve existing documents and Git history.
 - Remaining milestone verification: to be recorded after checks actually run.
 - Domain verification: all 33 Vitest cases passed; lint with zero warnings and TypeScript passed. Added CI checks for future pushes/PRs; remote CI has not yet executed.
+- UI verification: browser checked all three scenarios, explicit dependency-map removal, graph click and keyboard selection, theme switch and a 390px viewport without page overflow. Next production build and all checks passed. Type checks rejected unsupported React Flow keyboard APIs; implementation was corrected against installed types.
 
 This is a concise interaction record, not a verbatim reconstruction of unavailable earlier conversations. The student must review the design and be able to explain the implementation.

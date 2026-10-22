@@ -46,3 +46,9 @@ bun run test:watch
 ```
 
 The CI workflow checks pushes and pull requests with the same pinned Node/Bun versions and lockfile. It is configured locally; no remote CI run is claimed until these commits are pushed.
+
+## Current interactive milestone
+
+The workspace demonstrates failed, successful and active fixture snapshots with a React Flow graph, zoom/pan, selectable jobs and a step inspector. It has explicit fixture disclosures and an option to hide the dependency map. Jobs can also be selected from buttons or by focusing a graph node and pressing Enter/Space. Theme controls preserve the supplied light/dark palette. Live repository input and GitHub integration are the next milestone.
+
+Verified in the collaborative browser: scenario states, 4 edges with the map and 0 without it, graph selection and keyboard inspection, theme switching, and no page overflow at 390px. Lint, TypeScript, all 33 domain tests and the Next.js production build pass.
