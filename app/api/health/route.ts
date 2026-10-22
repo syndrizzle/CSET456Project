@@ -8,7 +8,7 @@ export function GET() {
     {
       status: "ok",
       service: "pipelens",
-      commit: env.WORKER_VERSION_METADATA?.tag || null,
+      commit: env.PIPELENS_COMMIT || null,
     },
     { headers: { "Cache-Control": "no-store" } }
   )

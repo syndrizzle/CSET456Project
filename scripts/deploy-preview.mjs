@@ -42,6 +42,8 @@ const result = spawnSync(
     commit,
     "--message",
     `Commit ${commit}`,
+    "--var",
+    `PIPELENS_COMMIT:${commit}`,
     "--json",
   ],
   { encoding: "utf8", maxBuffer: 5 * 1024 * 1024 }

@@ -17,7 +17,7 @@ bun run check                  # includes generated Cloudflare/Next types
 bun run preview                # build and serve in workerd, localhost:8787
 ```
 
-If a Worker build already exists, `bun run preview:serve` skips rebuilding. `bun run build:worker` creates `.open-next/`. Generated output, local Wrangler state, environment files and `cloudflare-env.d.ts` are ignored. Generate binding types with `bun run cf:typegen`; `bun run typecheck` does this automatically. `/api/health` returns service status and the deployment's commit tag; local emulation has no real commit tag.
+If a Worker build already exists, `bun run preview:serve` skips rebuilding. `bun run build:worker` creates `.open-next/`. Generated output, local Wrangler state, environment files and `cloudflare-env.d.ts` are ignored. Generate binding types with `bun run cf:typegen`; `bun run typecheck` does this automatically. `/api/health` returns service status and the non-secret `PIPELENS_COMMIT` injected by the deployment script from Git HEAD; local emulation returns a null commit. Preview version metadata did not expose `--tag`, so health verification uses this explicit variable while deployments are still tagged for Cloudflare history.
 
 ## Deploy a committed revision locally
 
