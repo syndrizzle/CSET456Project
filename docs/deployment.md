@@ -54,6 +54,7 @@ Push the commits when ready. The repository has no earlier remote history; this 
 - A local Next.js build passing does not prove Worker compatibility. Test `bun run preview` and `/api/health`.
 - If the deployment succeeds but the smoke check fails, inspect that deployment in Cloudflare and its logs before retrying. A retry creates another deployment under the same named Preview.
 - Inspect local authentication with `bunx wrangler whoami`. Never print credential config files or tokens.
+- Keep `keep_names: false` in Wrangler config. Otherwise esbuild can inject `__name` helpers into next-themes' serialized inline script, breaking the initial theme only in the Worker build. Verify browser console errors and stored-theme reloads after deployment. See [OpenNext's explanation](https://opennext.js.org/cloudflare/howtos/keep_names).
 - After a branch is finished, delete its named Preview with `bunx wrangler preview delete --name <preview-name> --skip-confirmation`. Automatic cleanup is deferred until a PR workflow is needed.
 - Production deployments, Docker packaging, container scanning and historical data storage remain later milestones.
 
