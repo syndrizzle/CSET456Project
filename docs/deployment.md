@@ -59,4 +59,4 @@ Push the commits when ready. The repository has no earlier remote history; this 
 
 ## Verification status
 
-Local lint/type checks and 33 domain tests pass. OpenNext built successfully and the workerd homepage and `/api/health` returned HTTP 200. Hosted preview verification will be recorded after the committed configuration is uploaded. Automatic GitHub Actions deployment remains unverified until its token is configured and commits are pushed.
+Local lint/type checks and 33 domain tests passed. OpenNext built successfully and the workerd homepage and `/api/health` returned HTTP 200. The first hosted preview served the homepage, but exposed missing preview version-metadata binding and progress text before Wrangler's JSON output. Those are corrected explicitly in config and a regression-tested output parser. Hosted verification will be recorded after the corrected commit is uploaded. Automatic GitHub Actions deployment remains unverified until its token is configured and commits are pushed.

@@ -45,6 +45,8 @@ Read this file before changing the project. These instructions apply to the whol
 - Cloudflare branch previews use `wrangler preview` and the `previews` block, not `versions upload --preview-alias`. See `docs/deployment.md`. Use `bun run deploy:preview` on a clean committed tree; it runs checks/build and tags/smoke-tests the actual commit.
 - Preview CI requires the repository secret `CLOUDFLARE_API_TOKEN` and variable `CLOUDFLARE_PREVIEWS_ENABLED=true`. Local OAuth is not an Actions credential. Do not export or repurpose the local OAuth token as a CI secret. Never enable secret-bearing deployments for fork PRs.
 - Cloudflare binding/runtime types are generated and ignored (over 16,000 lines); `bun run typecheck` regenerates them before TypeScript. Build output is ignored by ESLint/Prettier/TypeScript.
+- Hosted deployment revealed that empty `previews: {}` does not inherit the version-metadata binding. Declare `previews.version_metadata` and preview observability explicitly; local workerd alone does not verify preview binding inheritance.
+- Wrangler 4.151.3 can print asset progress before its `--json` result. Parse the final Preview object through the tested `lib/deployment/preview-output.mjs`; do not JSON.parse the entire stdout. Print deployment URLs before the smoke check so failures remain inspectable.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

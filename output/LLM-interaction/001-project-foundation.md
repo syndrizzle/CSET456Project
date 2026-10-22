@@ -13,5 +13,7 @@
 - Remaining milestone verification: to be recorded after checks actually run.
 - Domain verification: all 33 Vitest cases passed; lint with zero warnings and TypeScript passed. Added CI checks for future pushes/PRs; remote CI has not yet executed.
 - UI verification: browser checked all three scenarios, explicit dependency-map removal, graph click and keyboard selection, theme switch and a 390px viewport without page overflow. Next production build and all checks passed. Type checks rejected unsupported React Flow keyboard APIs; implementation was corrected against installed types.
+- Cloudflare verification: OpenNext build and local workerd homepage/health checks passed; dry-run bundle was approximately 1.14 MiB compressed and a local startup CPU profile completed. A fresh built-Worker browser tab had no console errors or failed network requests.
+- Hosted deployment findings: the first Preview homepage worked, but the health route returned 500 because preview version-metadata was not inherited. Wrangler also printed asset progress before its JSON result, breaking the initial parser. Added explicit preview bindings and seven parser regression cases. All 40 tests, lint and type checks passed before committing these corrections. Hosted re-verification remains in progress.
 
 This is a concise interaction record, not a verbatim reconstruction of unavailable earlier conversations. The student must review the design and be able to explain the implementation.

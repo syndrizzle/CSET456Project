@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { execFileSync, spawnSync } from "node:child_process"
 import { appendFileSync } from "node:fs"
+import { parsePreviewOutput } from "../lib/deployment/preview-output.mjs"
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim()
 
@@ -51,15 +52,10 @@ if (result.status !== 0) {
   if (result.stdout) process.stderr.write(result.stdout)
   process.exit(result.status || 1)
 }
-const deployed = JSON.parse(result.stdout)
-const previewUrl = deployed.preview?.urls?.[0]
-const commitUrl = deployed.deployment?.urls?.[0]
-if (!previewUrl || !commitUrl)
-  throw new Error("Cloudflare returned no usable Preview/deployment URL.")
-for (const url of [previewUrl, commitUrl]) {
-  if (new URL(url).protocol !== "https:")
-    throw new Error("Unexpected Cloudflare URL protocol.")
-}
+const { previewUrl, commitUrl } = parsePreviewOutput(result.stdout)
+console.log(
+  `Commit: ${commit}\nBranch preview: ${previewUrl}\nCommit deployment: ${commitUrl}`
+)
 
 // Bounded retry for propagation, checking the Worker route and homepage.
 let healthy = false
@@ -88,9 +84,7 @@ if (!healthy)
     "Preview created, but smoke check failed. Inspect the Cloudflare deployment before retrying."
   )
 
-console.log(
-  `Commit: ${commit}\nBranch preview: ${previewUrl}\nCommit deployment: ${commitUrl}\nSmoke check: passed`
-)
+console.log("Smoke check: passed")
 if (process.env.GITHUB_STEP_SUMMARY) {
   appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,
