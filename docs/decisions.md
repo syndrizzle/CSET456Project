@@ -1,5 +1,7 @@
 # Design decisions
 
+These are implementation notes and history. The sole assessment architecture is the user-supplied [System Architecture Document](../output/Assessment-2.md), which supersedes the initial generated draft. Its UI stack entry uses shadcn/ui in accordance with the user's explicit correction to the pasted HeroUI entry.
+
 ## 2026-10-22: GitHub Actions first
 
 Use GitHub's execution engine and REST API. Building an execution engine or supporting several providers would dilute the assessed feature. The first complete feature is public repository -> recent run -> jobs -> step details.

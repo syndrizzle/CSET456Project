@@ -4,12 +4,11 @@ A GitHub Actions CI/CD pipeline execution visualizer for CSET456. It observes ru
 
 ## Development approach
 
-Build one understandable feature at a time, test it, and keep meaningful commits. The first deliverable is a repository-to-run-to-job view with explicit dependency provenance and step details. See [the architecture and deliverable](output/Assessemnt-2.md).
+Build one understandable feature at a time, test it, and keep meaningful commits. The first deliverable is a repository-to-run-to-job view with explicit dependency provenance and step details. Use the [user-supplied System Architecture Document](output/Assessment-2.md) as the sole assessment architecture.
 
 ## Assessment records
 
-- [Requirements extracted from all five PDFs](docs/requirements.md)
-- [Architecture and first deliverable](output/Assessemnt-2.md)
+- [System Architecture Document](output/Assessment-2.md)
 - [Design decisions](docs/decisions.md)
 - [Real LLM interaction records](output/LLM-interaction/README.md)
 - [Instructions and durable lessons for future agents](AGENTS.md)
