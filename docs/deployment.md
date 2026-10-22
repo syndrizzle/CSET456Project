@@ -59,4 +59,14 @@ Push the commits when ready. The repository has no earlier remote history; this 
 
 ## Verification status
 
-Local lint/type checks and 33 domain tests passed. OpenNext built successfully and the workerd homepage and `/api/health` returned HTTP 200. The first hosted preview served the homepage, but exposed missing preview version-metadata binding and progress text before Wrangler's JSON output. Those are corrected explicitly in config and a regression-tested output parser. Hosted verification will be recorded after the corrected commit is uploaded. Automatic GitHub Actions deployment remains unverified until its token is configured and commits are pushed.
+Verified on 2026-10-22:
+
+- Lint with zero warnings, generated Cloudflare/Next types and TypeScript passed.
+- All 40 Vitest cases passed: 33 pipeline-domain cases and 7 deployment-parser cases.
+- Next.js and OpenNext production builds passed. Wrangler dry-run measured about 1.14 MiB compressed; local startup profiling completed (local timing is not a Cloudflare production guarantee).
+- Local workerd homepage and dynamic health route returned HTTP 200. A fresh built-Worker browser tab showed no console errors or failed requests.
+- Hosted preview upload and the automated homepage/health/commit smoke check passed for `dae34c9b5207ae2183fcdcbe40e7df95f92553b3`.
+- [Verified commit deployment](https://7c445980-pipelens.syndrizzle.workers.dev) and [moving main-branch preview](https://main-0d6e4079-pipelens.syndrizzle.workers.dev) are live. `/api/health` reports the verified SHA. The active-run fixture was also checked in the hosted browser.
+- GitHub repository secret/variable name lists were empty. Automatic Actions deployment is configured but awaits the API token, enable flag and a push. No remote Actions run is claimed.
+
+The first hosted upload exposed progress text before Wrangler's JSON and missing preview metadata. Regression tests cover the parser fix. Explicit preview bindings and the Git-HEAD commit variable fix the health check; no failed check was treated as a successful deployment verification. Earlier uploads remain in the same branch Preview's history.

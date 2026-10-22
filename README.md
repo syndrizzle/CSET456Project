@@ -47,12 +47,14 @@ bun run deploy:preview   # checks + Worker build + commit-tagged branch preview
 
 Commit changes before deploying a preview. The CI workflow builds on every push/PR and has a gated preview job. Automatic uploads need the GitHub repository secret `CLOUDFLARE_API_TOKEN` and variable `CLOUDFLARE_PREVIEWS_ENABLED=true`; local Wrangler login alone is not sufficient for GitHub Actions. No commits have been pushed by this session yet.
 
+Live foundation: [branch preview](https://main-0d6e4079-pipelens.syndrizzle.workers.dev). [Verified commit `dae34c9`](https://7c445980-pipelens.syndrizzle.workers.dev) passed the hosted homepage, server health and exact-commit checks. The UI still uses explicitly labelled synthetic data; it does not yet fetch GitHub runs.
+
 ## Pipeline model
 
 `lib/pipeline/model.ts` validates jobs with Zod, preserves raw provider statuses/conclusions and steps, calculates nullable durations, and creates graph nodes. An optional complete dependency map uses execution job IDs and an explicit source; without it, nodes have no edges. A topological layout preserves parallel branches and joins. Cycles, duplicate IDs, missing references and incomplete maps fail explicitly.
 
 ```sh
-bun run check       # lint, generated Next route types, TypeScript, 33 domain tests
+bun run check       # lint, generated bindings/route types, TypeScript, 40 tests
 bun run test:watch
 ```
 
@@ -63,3 +65,12 @@ The CI workflow checks pushes and pull requests with the same pinned Node/Bun ve
 The workspace demonstrates failed, successful and active fixture snapshots with a React Flow graph, zoom/pan, selectable jobs and a step inspector. It has explicit fixture disclosures and an option to hide the dependency map. Jobs can also be selected from buttons or by focusing a graph node and pressing Enter/Space. Theme controls preserve the supplied light/dark palette. Live repository input and GitHub integration are the next milestone.
 
 Verified in the collaborative browser: scenario states, 4 edges with the map and 0 without it, graph selection and keyboard inspection, theme switching, and no page overflow at 390px. Lint, TypeScript, all 33 domain tests and the Next.js production build pass.
+
+## Next commit-sized milestones
+
+1. Validate public `owner/repo` input and add a server-side GitHub client with bounded requests and typed API errors.
+2. Fetch recent runs and the selected run's jobs, covering invalid input, empty data, rate limits, timeouts and pagination in tests.
+3. Replace fixture mode with real execution data; preserve fixture mode as an explicit development aid. Show unconnected jobs until dependency provenance is verified.
+4. Use this repository's real Actions workflow as a controlled dependency example, then record successful/failed runs and step inspection for the assessed end-to-end feature.
+
+Later milestones remain separate: general YAML/matrix dependency resolution, refresh, history, Docker packaging, scanning, and production demonstration. Continue honest multi-day commits and real interaction records.

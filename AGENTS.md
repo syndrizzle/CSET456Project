@@ -48,6 +48,7 @@ Read this file before changing the project. These instructions apply to the whol
 - Hosted deployment revealed that empty `previews: {}` does not inherit the version-metadata binding. Declare `previews.version_metadata` and preview observability explicitly; local workerd alone does not verify preview binding inheritance.
 - Wrangler 4.151.3 can print asset progress before its `--json` result. Parse the final Preview object through the tested `lib/deployment/preview-output.mjs`; do not JSON.parse the entire stdout. Print deployment URLs before the smoke check so failures remain inspectable.
 - Hosted Previews did not expose `--tag` through Worker version metadata. The deployment script also injects the non-secret `PIPELENS_COMMIT` variable from actual Git HEAD, and health checks that exact value. Do not weaken the smoke check to accept a missing commit.
+- Hosted foundation commit `dae34c9` passed exact-commit/homepage smoke checks on 2026-10-22. Current verification URLs and the remaining Actions credential setup are in `docs/deployment.md`. All 40 tests pass; live GitHub data integration remains the next milestone.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
