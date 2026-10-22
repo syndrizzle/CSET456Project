@@ -38,6 +38,8 @@ Read this file before changing the project. These instructions apply to the whol
 - Read `docs/requirements.md`, `output/Assessemnt-2.md`, and `docs/decisions.md` for scope, interfaces, and rationale.
 - The requested preset resolves to `base-luma`, mauve, Hugeicons, Public Sans, Roboto Slab headings, and pointer buttons; it uses Base UI, not Radix. Use Base UI's `render` composition API when adding shadcn components.
 - The scaffold generated Next.js 16.4.0; OpenNext 1.20.13 requires `>=15.5.28 <16 || >=16.4.1`. We selected Next.js / eslint-config-next 16.4.2 and project-local Wrangler 4.151.3. Do not trust the older global Wrangler.
+- `toPipelineGraph` accepts at most 500 jobs and a complete execution-ID dependency map with source provenance. It rejects cycles, duplicate IDs and missing references. Workflow job keys/display names must be resolved before calling it.
+- Domain tests use an explicit clock; missing/invalid/negative timing stays unknown. Skipped jobs do not claim runtime. `bun run check` runs lint, Next route type generation, TypeScript and Vitest.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

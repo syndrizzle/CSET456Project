@@ -35,3 +35,14 @@ bun run dev
 Open http://localhost:3000. Current foundation uses Next.js 16.4.2 / React 19.3.0 and the exact user-selected shadcn preset: Base UI `base-luma`, mauve, Hugeicons, Public Sans and Roboto Slab. Dependencies also include React Flow, Zod, Vitest, OpenNext and project-local Wrangler for the following commits.
 
 Checks verified for the initial scaffold: `bun run lint --max-warnings 0`, `bun run typecheck`, `bun run build`.
+
+## Pipeline model
+
+`lib/pipeline/model.ts` validates jobs with Zod, preserves raw provider statuses/conclusions and steps, calculates nullable durations, and creates graph nodes. An optional complete dependency map uses execution job IDs and an explicit source; without it, nodes have no edges. A topological layout preserves parallel branches and joins. Cycles, duplicate IDs, missing references and incomplete maps fail explicitly.
+
+```sh
+bun run check       # lint, generated Next route types, TypeScript, 33 domain tests
+bun run test:watch
+```
+
+The CI workflow checks pushes and pull requests with the same pinned Node/Bun versions and lockfile. It is configured locally; no remote CI run is claimed until these commits are pushed.

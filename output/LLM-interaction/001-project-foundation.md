@@ -11,5 +11,6 @@
 - Architecture commit: `3db5fb2`, before application implementation; extracted all five PDFs and preserved originals.
 - Scaffold verification: lint with zero warnings, TypeScript, and Next.js production build passed on Next.js 16.4.2. Applied the exact preset in a temporary scaffold to preserve existing documents and Git history.
 - Remaining milestone verification: to be recorded after checks actually run.
+- Domain verification: all 33 Vitest cases passed; lint with zero warnings and TypeScript passed. Added CI checks for future pushes/PRs; remote CI has not yet executed.
 
 This is a concise interaction record, not a verbatim reconstruction of unavailable earlier conversations. The student must review the design and be able to explain the implementation.
