@@ -16,6 +16,7 @@ execFileSync(
   [
     "node_modules/wrangler/bin/wrangler.js",
     "deploy",
+    "--no-autoconfig",
     "--strict",
     "--tag",
     commit,

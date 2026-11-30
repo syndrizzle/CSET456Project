@@ -38,7 +38,7 @@ bun run deploy:production
 bunx wrangler tail rill
 ```
 
-The production script uses `wrangler deploy --strict` from a clean checkout. It tags the deployment and confirms `/api/health` has the expected `RILL_COMMIT` and `RILL_ENVIRONMENT`. The production hostname uses the `production` binding and branch previews use `preview`. Copy `.dev.vars.example` to `.dev.vars` for the `development` binding locally. Add the optional `GITHUB_TOKEN` only as a Worker secret or in ignored local configuration. It authenticates the app’s public GitHub data requests.
+The production script uses `wrangler deploy --no-autoconfig --strict` to upload the checked OpenNext artifact from a clean checkout. It tags the deployment and confirms `/api/health` has the expected `RILL_COMMIT` and `RILL_ENVIRONMENT`. The production hostname uses the `production` binding and branch previews use `preview`. Copy `.dev.vars.example` to `.dev.vars` for the `development` binding locally. Add the optional `GITHUB_TOKEN` only as a Worker secret or in ignored local configuration. It authenticates the app’s public GitHub data requests.
 
 Workers Logs stores invocation logs and runtime errors. View them under **Workers & Pages → rill → Observability** or use `wrangler tail rill` for a live stream. [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/).
 
