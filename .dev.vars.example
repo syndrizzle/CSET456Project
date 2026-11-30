@@ -1,1 +1,3 @@
 NEXTJS_ENV=development
+# Optional server-side credential for public GitHub API requests.
+# GITHUB_TOKEN=

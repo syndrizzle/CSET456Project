@@ -31,3 +31,9 @@ The generated Next.js 16.4.0 falls outside OpenNext 1.20.13's current peer range
 ## 2026-10-22: Isolated commit previews, separate production
 
 Use current Cloudflare Worker Previews (`wrangler preview`, project-local Wrangler 4.151.3) instead of old version-URL aliases. A named branch Preview has a stable URL and each upload gets a unique deployment URL, preserving commit reviewability without promoting production. Require clean source, tag the actual commit, and smoke-test the deployed Worker. CI builds once and deploys that artifact only after checks. GitHub CI uses its own account-scoped API token; local OAuth remains local. See `docs/deployment.md` for verified references and setup.
+
+## 2026-11-30 — Public Actions data and dependency provenance
+
+The server checks repository visibility before loading run history or jobs. Both API routes accept only GitHub repository identifiers and positive numeric pagination or attempt values. The client uses GitHub's public API by default. An optional server-side token can raise request limits.
+
+Job requests identify an exact run attempt and page through available jobs up to the domain's 500-job limit. For push, scheduled and manually dispatched runs in the same public repository, rill can read the workflow at the reported SHA. It requires unique static names, a complete match with the API jobs and a valid dependency graph. Pull request events, matrix jobs, reusable workflows, dynamic names and incomplete or unavailable YAML leave jobs unconnected. GitHub still provides job and step outcomes for those runs.

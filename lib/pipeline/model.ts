@@ -16,6 +16,7 @@ export const stepSchema = executionSchema.extend({
 export const jobSchema = executionSchema.extend({
   id: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
   name: z.string().min(1).max(1000),
+  logUrl: z.url({ protocol: /^https$/, hostname: /^github\.com$/ }).optional(),
   steps: z.array(stepSchema).max(1000).default([]),
 })
 
