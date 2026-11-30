@@ -23,7 +23,7 @@ const slug =
     .slice(0, 34)
     .replace(/-$/g, "") || "branch"
 const suffix = createHash("sha256").update(branch).digest("hex").slice(0, 8)
-const name = process.env.PIPELENS_PREVIEW_NAME || `${slug}-${suffix}`
+const name = process.env.RILL_PREVIEW_NAME || `${slug}-${suffix}`
 if (!/^[a-z0-9][a-z0-9-]{0,61}[a-z0-9]$/.test(name)) {
   throw new Error(
     "Preview name must be 2-63 lowercase letters, digits or hyphens, without leading/trailing hyphens."
@@ -43,7 +43,7 @@ const result = spawnSync(
     "--message",
     `Commit ${commit}`,
     "--var",
-    `PIPELENS_COMMIT:${commit}`,
+    `RILL_COMMIT:${commit}`,
     "--json",
   ],
   { encoding: "utf8", maxBuffer: 5 * 1024 * 1024 }
@@ -71,7 +71,7 @@ for (let attempt = 0; attempt < 5; attempt++) {
     healthy =
       response.ok &&
       health.status === "ok" &&
-      health.service === "pipelens" &&
+      health.service === "rill" &&
       health.commit === commit &&
       home.ok &&
       (await home.text()).includes("Pipeline workspace")
@@ -90,6 +90,6 @@ console.log("Smoke check: passed")
 if (process.env.GITHUB_STEP_SUMMARY) {
   appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,
-    `## PipeLens preview\n\nCommit: \`${commit}\`\n\n[Branch preview](${previewUrl}) · [Commit deployment](${commitUrl})\n\nWorker health and homepage smoke checks passed.\n`
+    `## rill preview\n\nCommit: \`${commit}\`\n\n[Branch preview](${previewUrl}) · [Commit deployment](${commitUrl})\n\nWorker health and homepage smoke checks passed.\n`
   )
 }

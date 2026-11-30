@@ -12,7 +12,7 @@ const robotoSlabHeading = Roboto_Slab({
 })
 
 export const metadata: Metadata = {
-  title: "PipeLens · CI/CD Pipeline Visualizer",
+  title: "rill · CI/CD Pipeline Visualizer",
   description: "Understand GitHub Actions execution, one job at a time.",
 }
 

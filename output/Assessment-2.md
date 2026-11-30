@@ -1,4 +1,4 @@
-# PipeLens
+# rill
 ### System Architecture Document
 **Project:** CI/CD Pipeline Visualizer
 
@@ -10,7 +10,7 @@
 
 ## 1. Project Overview
 
-PipeLens is a web-based application that visualizes CI/CD pipelines running on GitHub Actions.
+rill is a web-based application that visualizes CI/CD pipelines running on GitHub Actions.
 
 It allows developers to enter a GitHub repository, view its workflow executions, and understand which pipeline stages have succeeded, failed, or are currently running.
 
@@ -20,7 +20,7 @@ The goal is to make CI/CD pipelines easier to monitor, understand, and debug.
 
 CI/CD pipelines automate software building, testing, and deployment. However, understanding pipeline execution, tracking individual stages, and identifying failures can be difficult, particularly for beginners.
 
-PipeLens addresses this problem by presenting pipeline execution information through a simple, interactive visual interface.
+rill addresses this problem by presenting pipeline execution information through a simple, interactive visual interface.
 
 ## 3. Project Objectives
 
@@ -32,7 +32,7 @@ PipeLens addresses this problem by presenting pipeline execution information thr
 
 ## 4. System Architecture
 
-PipeLens follows a simple three-layer architecture:
+rill follows a simple three-layer architecture:
 
 **1. Presentation Layer — Frontend**
 
@@ -133,7 +133,7 @@ GitHub Actions will run the project's automated tests when code is pushed.
 - The initial version supports GitHub Actions only.
 - Users initially work with public repositories.
 - The first visualizer supports simple sequential workflows.
-- Pipeline execution is managed by GitHub Actions, not PipeLens.
+- Pipeline execution is managed by GitHub Actions, not rill.
 - Real-time updates may initially use periodic API requests.
 - No permanent data storage is required for the first deliverable.
 

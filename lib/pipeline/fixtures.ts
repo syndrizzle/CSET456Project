@@ -13,7 +13,7 @@ const commands = [
   "bun run build",
   "bun run test",
   "docker build .",
-  "trivy image pipelens:demo",
+  "trivy image rill:demo",
   "wrangler preview",
 ]
 const dependencies: VerifiedDependencies = {

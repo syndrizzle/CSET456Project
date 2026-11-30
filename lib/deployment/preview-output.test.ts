@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest"
 import { parsePreviewOutput } from "./preview-output.mjs"
 
 const result = {
-  preview: { urls: ["https://main-pipelens.example.workers.dev"] },
-  deployment: { urls: ["https://abc123-pipelens.example.workers.dev"] },
+  preview: { urls: ["https://main-rill.example.workers.dev"] },
+  deployment: { urls: ["https://abc123-rill.example.workers.dev"] },
 }
 
 describe("Wrangler Preview output", () => {

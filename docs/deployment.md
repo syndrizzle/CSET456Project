@@ -2,7 +2,9 @@
 
 ## Target and model
 
-Worker: `pipelens`. Account: Sahils Account (`fd45c2fd4ed792bf5ec776fae6b64d5d`), selected by the user. Next.js runs through OpenNext on Cloudflare Workers. This project does not use Pages or static export.
+Worker configured for future previews: `rill`. Account: Sahils Account (`fd45c2fd4ed792bf5ec776fae6b64d5d`), selected by the user. Next.js runs through OpenNext on Cloudflare Workers. This project does not use Pages or static export.
+
+The Worker name determines the preview URLs. Use the URLs printed by the first `rill` preview upload. The verification links below refer to the earlier `pipelens` Worker.
 
 Use the pinned project-local Wrangler 4.151.3. `wrangler preview` creates an isolated named branch Preview with a moving branch URL and a unique deployment URL per upload. This avoids promoting preview commits to production. The command is currently an open beta; configuration and limitations may change. No persistence or GitHub secrets are bound to previews in this milestone.
 
@@ -17,7 +19,7 @@ bun run check                  # includes generated Cloudflare/Next types
 bun run preview                # build and serve in workerd, localhost:8787
 ```
 
-If a Worker build already exists, `bun run preview:serve` skips rebuilding. `bun run build:worker` creates `.open-next/`. Generated output, local Wrangler state, environment files and `cloudflare-env.d.ts` are ignored. Generate binding types with `bun run cf:typegen`; `bun run typecheck` does this automatically. `/api/health` returns service status and the non-secret `PIPELENS_COMMIT` injected by the deployment script from Git HEAD; local emulation returns a null commit. Preview version metadata did not expose `--tag`, so health verification uses this explicit variable while deployments are still tagged for Cloudflare history.
+If a Worker build already exists, `bun run preview:serve` skips rebuilding. `bun run build:worker` creates `.open-next/`. Generated output, local Wrangler state, environment files and `cloudflare-env.d.ts` are ignored. Generate binding types with `bun run cf:typegen`; `bun run typecheck` does this automatically. `/api/health` returns service status and the non-secret `RILL_COMMIT` injected by the deployment script from Git HEAD; local emulation returns a null commit. Preview version metadata did not expose `--tag`, so health verification uses this explicit variable while deployments are still tagged for Cloudflare history.
 
 ## Deploy a committed revision locally
 
@@ -29,7 +31,7 @@ bun run deploy:preview
 
 The command runs checks and builds the Worker before uploading. `scripts/deploy-preview.mjs` rejects a dirty working tree, derives a stable branch preview name plus a hash to avoid slug collisions, and tags the deployment with the actual Git HEAD. It passes arguments without shell interpolation, then checks the unique deployment's health/commit and homepage. It prints branch and unique deployment URLs. Repeating on the same branch updates its preview; older commit deployments retain unique URLs.
 
-Optional explicit preview name: `PIPELENS_PREVIEW_NAME=demo bun run deploy:preview`. Names are validated. No production deployment script or custom domain is configured.
+Optional explicit preview name: `RILL_PREVIEW_NAME=demo bun run deploy:preview`. Names are validated. No production deployment script or custom domain is configured.
 
 ## Automatic GitHub Actions previews
 
@@ -67,7 +69,7 @@ Verified on 2026-10-22:
 - Next.js and OpenNext production builds passed. Wrangler dry-run measured about 1.14 MiB compressed; local startup profiling completed (local timing is not a Cloudflare production guarantee).
 - Local workerd homepage and dynamic health route returned HTTP 200. A fresh built-Worker browser tab showed no console errors or failed requests.
 - Hosted preview upload and the automated homepage/health/commit smoke check passed for `dae34c9b5207ae2183fcdcbe40e7df95f92553b3`.
-- [Verified commit deployment](https://7c445980-pipelens.syndrizzle.workers.dev) and [moving main-branch preview](https://main-0d6e4079-pipelens.syndrizzle.workers.dev) are live. `/api/health` reports the verified SHA. The active-run fixture was also checked in the hosted browser.
+- [Verified commit deployment](https://7c445980-pipelens.syndrizzle.workers.dev) and [moving main-branch preview](https://main-0d6e4079-pipelens.syndrizzle.workers.dev) were live at verification. `/api/health` reported the verified SHA for the commit deployment. The active-run fixture was also checked in the hosted browser.
 - GitHub repository secret/variable name lists were empty. Automatic Actions deployment is configured but awaits the API token, enable flag and a push. No remote Actions run is claimed.
 
 The first hosted upload exposed progress text before Wrangler's JSON and missing preview metadata. Regression tests cover the parser fix. Explicit preview bindings and the Git-HEAD commit variable fix the health check; no failed check was treated as a successful deployment verification. Earlier uploads remain in the same branch Preview's history.

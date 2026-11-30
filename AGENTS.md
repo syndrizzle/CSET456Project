@@ -1,9 +1,9 @@
-# PipeLens project instructions
+# rill project instructions
 
 Read this file before changing the project. These instructions apply to the whole repository.
 
 ## Purpose and scope
-- Build PipeLens: a GitHub Actions CI/CD execution visualizer, not a pipeline execution engine.
+- Build rill: a GitHub Actions CI/CD execution visualizer, not a pipeline execution engine.
 - Work incrementally. Explain each milestone, verify it, and make small meaningful commits. Do not backdate commits or manufacture assessment evidence.
 - Use Next.js App Router, TypeScript, Bun, Tailwind CSS, shadcn/ui preset `b5aH1J7aQE` with `--pointer`, and React Flow (`@xyflow/react`). Preserve the supplied preset.
 - Target Cloudflare Workers through OpenNext. Verify adapter/framework compatibility before upgrading. Do not switch to static export: server-side GitHub access is needed.
@@ -33,6 +33,7 @@ Read this file before changing the project. These instructions apply to the whol
 - Add durable discoveries/corrections here in the same commit as the change. Keep detailed evidence and historical notes in `docs/`, linked below; do not turn this file into a raw transcript.
 
 ## Learned constraints
+- The project name is lowercase `rill`. Use it for the app, package and Worker. Historical deployment URLs and interaction records use the name in effect at the time.
 - The repository began empty on 2026-10-22; no prior assessments or implementation were present. Their submission status is unknown.
 - Assessment 2 deadline is 2026-09-28; Assessment 3 is 2026-10-06 with a 2026-10-08 demo. Do not claim current compliance or rewrite these dates.
 - Read `output/Assessment-2.md` for the agreed architecture and scope. `docs/decisions.md` is engineering history, not a replacement assessment document.
@@ -51,7 +52,7 @@ Read this file before changing the project. These instructions apply to the whol
 - Cloudflare binding/runtime types are generated and ignored (over 16,000 lines); `bun run typecheck` regenerates them before TypeScript. Build output is ignored by ESLint/Prettier/TypeScript.
 - Hosted deployment revealed that empty `previews: {}` does not inherit the version-metadata binding. Declare `previews.version_metadata` and preview observability explicitly; local workerd alone does not verify preview binding inheritance.
 - Wrangler 4.151.3 can print asset progress before its `--json` result. Parse the final Preview object through the tested `lib/deployment/preview-output.mjs`; do not JSON.parse the entire stdout. Print deployment URLs before the smoke check so failures remain inspectable.
-- Hosted Previews did not expose `--tag` through Worker version metadata. The deployment script also injects the non-secret `PIPELENS_COMMIT` variable from actual Git HEAD, and health checks that exact value. Do not weaken the smoke check to accept a missing commit.
+- Hosted Previews did not expose `--tag` through Worker version metadata. The deployment script also injects the non-secret `RILL_COMMIT` variable from actual Git HEAD, and health checks that exact value. Do not weaken the smoke check to accept a missing commit.
 - Set Wrangler `keep_names: false`: its esbuild name helpers otherwise leak into next-themes' serialized inline script and cause `__name is not defined` only in Worker builds. Verify the hosted page's console and initial stored theme, not just HTTP health or Next development. Official explanation: https://opennext.js.org/cloudflare/howtos/keep_names.
 - Hosted foundation commit `dae34c9` passed exact-commit/homepage smoke checks on 2026-10-22. Current verification URLs and the remaining Actions credential setup are in `docs/deployment.md`. All 40 tests pass; live GitHub data integration remains the next milestone.
 

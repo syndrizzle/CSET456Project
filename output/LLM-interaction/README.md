@@ -4,7 +4,7 @@ Record the first five real project prompt/response interactions here, in order. 
 
 1. [Project foundation request](001-project-foundation.md) - foundation completed and hosted preview verified.
 2. [shadcn defaults and supplied architecture](002-shadcn-cleanup.md) - completed, committed and verified on Cloudflare.
-3. Not yet recorded.
+3. [Rename the project to rill](003-rename-rill.md).
 4. Not yet recorded.
 5. Not yet recorded.
 

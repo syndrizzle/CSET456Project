@@ -7,8 +7,8 @@ export function GET() {
   return Response.json(
     {
       status: "ok",
-      service: "pipelens",
-      commit: env.PIPELENS_COMMIT || null,
+      service: "rill",
+      commit: env.RILL_COMMIT || null,
     },
     { headers: { "Cache-Control": "no-store" } }
   )

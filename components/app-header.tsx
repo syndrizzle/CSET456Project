@@ -19,7 +19,7 @@ export function AppHeader() {
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 p-6">
         <div className="flex items-center gap-2">
           <HugeiconsIcon icon={WorkflowSquare02Icon} aria-hidden="true" />
-          <span>PipeLens</span>
+          <span>rill</span>
         </div>
         <Tooltip>
           <TooltipTrigger
