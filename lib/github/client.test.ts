@@ -94,6 +94,8 @@ describe("GitHub API", () => {
                 display_title: "Add API",
                 head_branch: "main",
                 created_at: "2026-10-22T10:10:00Z",
+                run_started_at: "2026-10-22T10:10:05Z",
+                updated_at: "2026-10-22T10:12:00Z",
                 status: "completed",
                 conclusion: "failure",
               },
@@ -109,7 +111,14 @@ describe("GitHub API", () => {
       page: 2,
       hasMore: true,
       runs: [
-        { id: 99, run_attempt: 2, status: "completed", conclusion: "failure" },
+        {
+          id: 99,
+          run_attempt: 2,
+          status: "completed",
+          conclusion: "failure",
+          run_started_at: "2026-10-22T10:10:05Z",
+          updated_at: "2026-10-22T10:12:00Z",
+        },
       ],
     })
     expect(fetch).toHaveBeenCalledTimes(2)

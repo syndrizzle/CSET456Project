@@ -10,6 +10,8 @@ export type WorkflowRun = {
   head_sha: string
   event: string
   created_at: string
+  run_started_at?: string | null
+  updated_at?: string | null
   status: string
   conclusion: string | null
 }
@@ -19,6 +21,7 @@ export type RunsPage = {
   runs: WorkflowRun[]
   page: number
   hasMore: boolean
+  fetchedAt: number
 }
 
 export type RunJobs = {

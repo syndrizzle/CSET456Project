@@ -29,6 +29,9 @@ const runSummary = z.object({
   head_sha: z.string().regex(shaPattern),
   event: z.string(),
   created_at: z.iso.datetime({ offset: true }),
+  // Optional timing context; malformed values fall back to unknown durations.
+  run_started_at: z.string().max(64).nullish(),
+  updated_at: z.string().max(64).nullish(),
   status: z.string(),
   conclusion: z.string().nullable(),
 })
@@ -203,7 +206,13 @@ export class GitHubClient {
       ...run,
       name: run.name || "Workflow run",
     }))
-    return { repository, runs, page, hasMore: hasNext(response) }
+    return {
+      repository,
+      runs,
+      page,
+      hasMore: hasNext(response),
+      fetchedAt: Date.now(),
+    }
   }
 
   async listJobs(
