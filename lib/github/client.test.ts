@@ -21,6 +21,8 @@ const publicRepo = {
 const attempt = {
   id: 99,
   run_attempt: 2,
+  status: "completed",
+  conclusion: "success",
   event: "push",
   path: ".github/workflows/ci.yml",
   head_sha: sha,
@@ -174,9 +176,20 @@ describe("GitHub API", () => {
         }),
       [workflowPath]: () => new Response(workflow),
     })
-    const { graph } = await client.listJobs(repository, 99, 2)
+    const { graph, workflowUrl, status, conclusion } = await client.listJobs(
+      repository,
+      99,
+      2
+    )
     expect(graph.edges).toEqual([{ id: "7->4", source: "7", target: "4" }])
     expect(graph.dependencySource).toBe(`.github/workflows/ci.yml @ ${sha}`)
+    expect(workflowUrl).toBe(
+      `https://github.com/example/demo/blob/${sha}/.github/workflows/ci.yml`
+    )
+    expect({ status, conclusion }).toEqual({
+      status: "completed",
+      conclusion: "success",
+    })
     expect(graph.nodes[0].data.job.logUrl).toBe(
       "https://github.com/example/demo/actions/runs/99/job/4"
     )

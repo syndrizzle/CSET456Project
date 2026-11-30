@@ -35,6 +35,8 @@ const runSummary = z.object({
 const attemptSchema = z.object({
   id,
   run_attempt: id,
+  status: z.string(),
+  conclusion: z.string().nullable(),
   path: z.string(),
   event: z.string(),
   head_sha: z.string().regex(shaPattern),
@@ -240,6 +242,7 @@ export class GitHubClient {
         repository.toLowerCase() &&
       workflowPath.test(metadata.path) &&
       jobs.every((job) => job.head_sha === metadata.head_sha)
+    let workflowUrl: string | undefined
     if (canVerify) {
       try {
         const path = `/repos/${repository}/contents/${metadata.path}?ref=${metadata.head_sha}`
@@ -253,13 +256,21 @@ export class GitHubClient {
           executionJobs,
           source
         )
-        if (dependencies)
+        if (dependencies) {
           graph = toPipelineGraph(executionJobs, dependencies, fetchedAt)
+          workflowUrl = `https://github.com/${repository}/blob/${metadata.head_sha}/${metadata.path}`
+        }
       } catch {
         // Workflow access and parsing are optional. Valid job data remains inspectable.
       }
     }
-    return { graph, fetchedAt }
+    return {
+      graph,
+      fetchedAt,
+      status: metadata.status,
+      conclusion: metadata.conclusion,
+      workflowUrl,
+    }
   }
 
   private async fetchJobs(attemptPath: string, run: number) {

@@ -46,8 +46,9 @@ Read this file before changing the project. These instructions apply to the whol
 - `toPipelineGraph` accepts at most 500 jobs and a complete execution-ID dependency map with source provenance. It rejects cycles, duplicate IDs and missing references. Workflow job keys/display names must be resolved before calling it.
 - The GitHub client checks public repository visibility, requests jobs by exact run attempt and reads additional job pages up to 500. Workflow edges require the same repository and SHA plus a one-to-one match between static YAML job names and execution jobs. Unverifiable workflows still return job details.
 - Domain tests use an explicit clock; missing/invalid/negative timing stays unknown. Skipped jobs do not claim runtime. `bun run check` runs lint, Next route type generation, TypeScript and Vitest.
-- The initial workspace is a labelled fixture walkthrough, not live GitHub integration. Never remove that disclosure until real data is wired. Active fixtures are fixed snapshots, not timers.
+- The workspace supports public GitHub Actions runs and a separately labelled demo. Active fixtures are fixed snapshots. Live jobs and timings are snapshots until refreshed. The run list offers the latest attempt reported for each run.
 - React Flow 12.12.0 has no `onNodeKeyDown` prop, and node `domAttributes` excludes event handlers. Keyboard inspection is delegated from the graph container; verify against installed types instead of adding unsafe casts.
+- React Flow's initial color mode must match its server markup. Apply the stored theme after hydration and verify both system dark mode and stored-theme reloads.
 - Cloudflare branch previews use `wrangler preview` and the `previews` block, not `versions upload --preview-alias`. See `docs/deployment.md`. Use `bun run deploy:preview` on a clean committed tree; it runs checks/build and tags/smoke-tests the actual commit.
 - Preview CI requires the repository secret `CLOUDFLARE_API_TOKEN` and variable `CLOUDFLARE_PREVIEWS_ENABLED=true`. Local OAuth is not an Actions credential. Do not export or repurpose the local OAuth token as a CI secret. Never enable secret-bearing deployments for fork PRs.
 - Cloudflare binding/runtime types are generated and ignored (over 16,000 lines); `bun run typecheck` regenerates them before TypeScript. Build output is ignored by ESLint/Prettier/TypeScript.
@@ -55,7 +56,7 @@ Read this file before changing the project. These instructions apply to the whol
 - Wrangler 4.151.3 can print asset progress before its `--json` result. Parse the final Preview object through the tested `lib/deployment/preview-output.mjs`; do not JSON.parse the entire stdout. Print deployment URLs before the smoke check so failures remain inspectable.
 - Hosted Previews did not expose `--tag` through Worker version metadata. The deployment script also injects the non-secret `RILL_COMMIT` variable from actual Git HEAD, and health checks that exact value. Do not weaken the smoke check to accept a missing commit.
 - Set Wrangler `keep_names: false`: its esbuild name helpers otherwise leak into next-themes' serialized inline script and cause `__name is not defined` only in Worker builds. Verify the hosted page's console and initial stored theme, not just HTTP health or Next development. Official explanation: https://opennext.js.org/cloudflare/howtos/keep_names.
-- Hosted foundation commit `dae34c9` passed exact-commit/homepage smoke checks on 2026-10-22. Current verification URLs and the remaining Actions credential setup are in `docs/deployment.md`. All 40 tests pass; live GitHub data integration remains the next milestone.
+- Hosted foundation commit `dae34c9` passed exact-commit/homepage smoke checks on 2026-10-22. See `docs/deployment.md` for current preview evidence and GitHub Actions credential setup.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

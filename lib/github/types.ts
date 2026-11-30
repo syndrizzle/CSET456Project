@@ -24,4 +24,7 @@ export type RunsPage = {
 export type RunJobs = {
   graph: PipelineGraph
   fetchedAt: number
+  status: string
+  conclusion: string | null
+  workflowUrl?: string
 }

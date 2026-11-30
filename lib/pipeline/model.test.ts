@@ -79,6 +79,10 @@ describe("graph correctness", () => {
     expect(graph.edges).toEqual([])
     expect(graph.dependencySource).toBeNull()
     expect(graph.nodes.map((n) => n.id)).toEqual(["1", "2"])
+    expect(graph.nodes.map((n) => n.position)).toEqual([
+      { x: 0, y: 0 },
+      { x: 280, y: 0 },
+    ])
   })
   it("preserves parallel branches and a join even when input is out of order", () => {
     const graph = toPipelineGraph([job(4), job(3), job(1), job(2)], {

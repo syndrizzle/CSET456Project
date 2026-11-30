@@ -2,6 +2,7 @@ import { Panel, useReactFlow } from "@xyflow/react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
   FitToScreenIcon,
+  FocusPointIcon,
   ZoomInAreaIcon,
   ZoomOutAreaIcon,
 } from "@hugeicons/core-free-icons"
@@ -14,7 +15,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 
-export function GraphControls() {
+export function GraphControls({ selectedId }: { selectedId: string }) {
   const { zoomIn, zoomOut, fitView } = useReactFlow()
   const controls = [
     { label: "Zoom in", icon: ZoomInAreaIcon, action: () => zoomIn() },
@@ -22,12 +23,17 @@ export function GraphControls() {
     {
       label: "Fit view",
       icon: FitToScreenIcon,
-      action: () => fitView({ padding: 0.12 }),
+      action: () => fitView({ padding: 0.15, maxZoom: 1 }),
+    },
+    {
+      label: "Focus selected job",
+      icon: FocusPointIcon,
+      action: () => fitView({ nodes: [{ id: selectedId }], maxZoom: 1.25 }),
     },
   ]
 
   return (
-    <Panel position="bottom-left">
+    <Panel position="bottom-right">
       <ButtonGroup aria-label="Graph controls">
         {controls.map(({ label, icon, action }) => (
           <Tooltip key={label}>

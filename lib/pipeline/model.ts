@@ -99,6 +99,9 @@ export type PipelineGraph = {
   dependencySource: string | null
 }
 
+export const PIPELINE_COLUMN_GAP = 280
+export const PIPELINE_ROW_GAP = 156
+
 /** Validate external input; keep transformation pure and its clock explicit. */
 export function toPipelineGraph(
   input: unknown,
@@ -149,14 +152,20 @@ export function toPipelineGraph(
   }
 
   const rows = new Map<number, number>()
-  const nodes: PipelineGraph["nodes"] = jobs.map((job) => {
+  const columns = Math.min(4, Math.ceil(Math.sqrt(jobs.length)))
+  const nodes: PipelineGraph["nodes"] = jobs.map((job, index) => {
     const level = levels.get(String(job.id)) ?? 0
     const row = rows.get(level) ?? 0
     rows.set(level, row + 1)
     return {
       id: String(job.id),
       type: "job",
-      position: { x: level * 280, y: row * 140 },
+      position: mapping
+        ? { x: level * PIPELINE_COLUMN_GAP, y: row * PIPELINE_ROW_GAP }
+        : {
+            x: (index % columns) * PIPELINE_COLUMN_GAP,
+            y: Math.floor(index / columns) * PIPELINE_ROW_GAP,
+          },
       data: { job, state: getState(job), durationMs: durationMs(job, now) },
     }
   })

@@ -1,18 +1,14 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { buttonVariants } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Item,
   ItemActions,
   ItemContent,
+  ItemDescription,
   ItemGroup,
   ItemTitle,
 } from "@/components/ui/item"
-import type { PipelineGraph } from "@/lib/pipeline/model"
+import { formatDuration, type PipelineGraph } from "@/lib/pipeline/model"
 import { PipelineStatus } from "./pipeline-status"
 
 type JobListProps = {
@@ -25,16 +21,31 @@ export function JobList({ nodes, selectedId, onSelect }: JobListProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <h2>Jobs</h2>
-        </CardTitle>
-        <CardDescription>Select a job to inspect its steps.</CardDescription>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle>
+            <h2>Jobs</h2>
+          </CardTitle>
+          <a
+            className={buttonVariants({
+              size: "sm",
+              variant: "outline",
+              className: "md:hidden",
+            })}
+            href="#job-details"
+          >
+            Job details
+          </a>
+        </div>
       </CardHeader>
       <CardContent>
-        <ItemGroup aria-label="Select job">
+        <ItemGroup
+          aria-label="Select job"
+          className="max-h-56 overflow-y-auto p-1"
+        >
           {nodes.map(({ id, data }) => (
             <div role="listitem" key={id}>
               <Item
+                size="xs"
                 variant={selectedId === id ? "muted" : "default"}
                 render={
                   <button
@@ -44,8 +55,13 @@ export function JobList({ nodes, selectedId, onSelect }: JobListProps) {
                   />
                 }
               >
-                <ItemContent>
-                  <ItemTitle>{data.job.name}</ItemTitle>
+                <ItemContent className="min-w-0">
+                  <ItemTitle className="text-left [overflow-wrap:anywhere]">
+                    {data.job.name}
+                  </ItemTitle>
+                  <ItemDescription>
+                    {formatDuration(data.durationMs)}
+                  </ItemDescription>
                 </ItemContent>
                 <ItemActions>
                   <PipelineStatus state={data.state} />

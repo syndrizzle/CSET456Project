@@ -1,116 +1,212 @@
 "use client"
 
 import { useState } from "react"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { GitBranchIcon } from "@hugeicons/core-free-icons"
 
 import { AppHeader } from "@/components/app-header"
 import { JobDetails } from "@/components/pipeline/job-details"
 import { JobList } from "@/components/pipeline/job-list"
-import { PipelineGraph } from "@/components/pipeline/pipeline-graph"
-import { Badge } from "@/components/ui/badge"
+import { RepositorySearch } from "@/components/pipeline/repository-search"
+import { DemoHistory, RunHistory } from "@/components/pipeline/run-history"
+import { RunOverview } from "@/components/pipeline/run-overview"
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Toggle } from "@/components/ui/toggle"
+  PipelineMessage,
+  WorkspaceError,
+} from "@/components/pipeline/workspace-feedback"
+import { Button } from "@/components/ui/button"
+import { CardDescription } from "@/components/ui/card"
+import { useGitHubRuns } from "@/hooks/use-github-runs"
 import {
   fixtureGraph,
   FIXTURE_NOW,
   type Scenario,
 } from "@/lib/pipeline/fixtures"
+import type { PipelineGraph } from "@/lib/pipeline/model"
 
-const scenarios: Array<{ value: Scenario; label: string }> = [
-  { value: "failure", label: "Failed" },
-  { value: "success", label: "Successful" },
-  { value: "running", label: "Active" },
-]
+function InspectedRun({
+  graph,
+  now,
+  live,
+}: {
+  graph: PipelineGraph
+  now: number
+  live?: React.ComponentProps<typeof RunOverview>["live"]
+}) {
+  const [selectedId, setSelectedId] = useState("")
+  const [showDependencies, setShowDependencies] = useState(true)
+  const selected =
+    graph.nodes.find((node) => node.id === selectedId) ??
+    graph.nodes.find((node) => node.data.state === "failure") ??
+    graph.nodes[0]
+
+  return (
+    <div className="grid min-w-0 gap-4">
+      <RunOverview
+        graph={graph}
+        selectedId={selected?.id ?? ""}
+        showDependencies={showDependencies}
+        live={live}
+        onSelect={setSelectedId}
+        onDependencies={setShowDependencies}
+      />
+      {selected && (
+        <div className="grid min-w-0 items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
+          <JobList
+            nodes={graph.nodes}
+            selectedId={selected.id}
+            onSelect={setSelectedId}
+          />
+          <JobDetails data={selected.data} now={now} />
+        </div>
+      )}
+    </div>
+  )
+}
 
 export function PipelineWorkspace() {
   const [scenario, setScenario] = useState<Scenario>("failure")
-  const [selectedId, setSelectedId] = useState("2")
-  const [showDependencies, setShowDependencies] = useState(true)
-  const graph = fixtureGraph(scenario)
-  const selected = graph.nodes.find((node) => node.id === selectedId)
+  const { query, history, selection, jobs, loadRuns, selectRun, showDemo } =
+    useGitHubRuns()
+  const repository =
+    history.state === "ready" ? history.data.repository : query?.repository
+  const currentJobs =
+    jobs.state === "ready"
+      ? jobs.data
+      : jobs.state === "idle"
+        ? undefined
+        : jobs.previous
+  const selectedRun = selection && repository ? { selection, repository } : null
 
   return (
     <>
       <AppHeader />
-      <main className="mx-auto max-w-7xl space-y-6 p-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h1>Pipeline workspace</h1>
-            </CardTitle>
-            <CardDescription>Node application · CI</CardDescription>
-            <div>
-              <Badge variant="outline">
-                Demo fixtures · GitHub not connected
-              </Badge>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <Tabs
-              value={scenario}
-              onValueChange={(value) => {
-                const match = scenarios.find((item) => item.value === value)
-                if (match) setScenario(match.value)
+      <main className="mx-auto grid max-w-[96rem] gap-4 p-4 md:gap-6 md:p-6">
+        <RepositorySearch
+          repository={repository}
+          loading={history.state === "loading"}
+          onSearch={(value) => void loadRuns(value)}
+          onDemo={showDemo}
+        />
+        <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)]">
+          {query ? (
+            <RunHistory
+              runs={history.state === "ready" ? history.data.runs : []}
+              selection={selection}
+              currentOutcome={currentJobs}
+              page={query.page}
+              hasMore={history.state === "ready" && history.data.hasMore}
+              loading={history.state === "loading"}
+              onPage={(page) =>
+                void loadRuns(repository ?? query.repository, page)
+              }
+              onSelect={(run) => {
+                if (
+                  repository &&
+                  (run.id !== selection?.id || jobs.state === "error")
+                )
+                  void selectRun(repository, run)
               }}
             >
-              <TabsList aria-label="Demo scenario">
-                {scenarios.map(({ value, label }) => (
-                  <TabsTrigger key={value} value={value}>
-                    {label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-              {scenarios.map(({ value }) => (
-                <TabsContent key={value} value={value}>
-                  <PipelineGraph
-                    graph={graph}
-                    selectedId={selectedId}
-                    onSelect={setSelectedId}
-                    showDependencies={showDependencies}
-                  />
-                </TabsContent>
-              ))}
-            </Tabs>
-          </CardContent>
-          <CardFooter>
-            <div className="flex w-full flex-wrap items-center justify-between gap-4">
-              <CardDescription>
-                {showDependencies
-                  ? "Connections use an explicit demo dependency map."
-                  : "Dependencies unavailable. Jobs are shown without connections."}
-              </CardDescription>
-              <Toggle
-                variant="outline"
-                pressed={showDependencies}
-                onPressedChange={setShowDependencies}
-                aria-label="Show dependencies"
-              >
-                <HugeiconsIcon icon={GitBranchIcon} aria-hidden="true" />
-                Dependencies
-              </Toggle>
+              {history.state === "loading" && (
+                <CardDescription role="status">
+                  Loading workflow runs…
+                </CardDescription>
+              )}
+              {history.state === "error" && (
+                <div className="grid gap-3">
+                  <WorkspaceError>{history.message}</WorkspaceError>
+                  <div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        void loadRuns(query.repository, query.page)
+                      }
+                    >
+                      Retry runs
+                    </Button>
+                  </div>
+                </div>
+              )}
+              {history.state === "ready" && !history.data.runs.length && (
+                <CardDescription>
+                  No workflow runs on this page.
+                </CardDescription>
+              )}
+            </RunHistory>
+          ) : (
+            <DemoHistory scenario={scenario} onScenario={setScenario} />
+          )}
+
+          {query ? (
+            <div className="grid min-w-0 gap-4">
+              {selectedRun && currentJobs && (
+                <InspectedRun
+                  key={`${selectedRun.repository}/${selectedRun.selection.id}/${selectedRun.selection.run_attempt}`}
+                  graph={currentJobs.graph}
+                  now={currentJobs.fetchedAt}
+                  live={{
+                    repository: selectedRun.repository,
+                    run: selectedRun.selection,
+                    status: currentJobs.status,
+                    conclusion: currentJobs.conclusion,
+                    workflowUrl: currentJobs.workflowUrl,
+                    refreshing: jobs.state === "loading",
+                    refreshError:
+                      jobs.state === "error" ? jobs.message : undefined,
+                    onRefresh: () =>
+                      void selectRun(
+                        selectedRun.repository,
+                        selectedRun.selection,
+                        currentJobs
+                      ),
+                  }}
+                />
+              )}
+              {jobs.state === "loading" && !currentJobs && (
+                <PipelineMessage loading>
+                  <CardDescription role="status">Loading jobs…</CardDescription>
+                </PipelineMessage>
+              )}
+              {jobs.state === "error" && !currentJobs && (
+                <PipelineMessage>
+                  <WorkspaceError>{jobs.message}</WorkspaceError>
+                  {selectedRun && (
+                    <div>
+                      <Button
+                        variant="outline"
+                        onClick={() =>
+                          void selectRun(
+                            selectedRun.repository,
+                            selectedRun.selection
+                          )
+                        }
+                      >
+                        Retry jobs
+                      </Button>
+                    </div>
+                  )}
+                </PipelineMessage>
+              )}
+              {jobs.state === "idle" && (
+                <PipelineMessage loading={history.state === "loading"}>
+                  <CardDescription>
+                    {history.state === "ready"
+                      ? "No run to inspect."
+                      : history.state === "loading"
+                        ? "Loading run history…"
+                        : "Load runs to open a pipeline."}
+                  </CardDescription>
+                </PipelineMessage>
+              )}
             </div>
-          </CardFooter>
-        </Card>
-        <section
-          className="grid items-start gap-6 lg:grid-cols-2"
-          aria-label="Job inspection"
-        >
-          <JobList
-            nodes={graph.nodes}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-          />
-          {selected && <JobDetails data={selected.data} now={FIXTURE_NOW} />}
-        </section>
+          ) : (
+            <InspectedRun
+              key={scenario}
+              graph={fixtureGraph(scenario)}
+              now={FIXTURE_NOW}
+            />
+          )}
+        </div>
       </main>
     </>
   )
