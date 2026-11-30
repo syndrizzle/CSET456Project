@@ -5,7 +5,7 @@ Record the first five real project prompt/response interactions here, in order. 
 1. [Project foundation request](001-project-foundation.md) - foundation completed and hosted preview verified.
 2. [shadcn defaults and supplied architecture](002-shadcn-cleanup.md) - completed, committed and verified on Cloudflare.
 3. [Rename the project to rill](003-rename-rill.md).
-4. Not yet recorded.
+4. [Build and verify the live pipeline workspace](004-live-workspace.md).
 5. Not yet recorded.
 
 The long project recommendation pasted into interaction 1 predates this repository. Its original model, date and transcript are unknown, so it is not represented as a separately verified interaction. The Cloudflare account-selection reply is clarification within interaction 1.

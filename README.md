@@ -2,6 +2,8 @@
 
 Inspect public GitHub Actions runs, job dependencies, and execution steps.
 
+[Open the rill preview](https://main-0d6e4079-rill.syndrizzle.workers.dev).
+
 ## Open a pipeline
 
 1. Enter a public GitHub repository as `owner/repo` or paste its repository URL.

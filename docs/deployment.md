@@ -2,9 +2,7 @@
 
 ## Target and model
 
-Worker configured for future previews: `rill`. Account: Sahils Account (`fd45c2fd4ed792bf5ec776fae6b64d5d`), selected by the user. Next.js runs through OpenNext on Cloudflare Workers. This project does not use Pages or static export.
-
-The Worker name determines the preview URLs. Use the URLs printed by the first `rill` preview upload. The verification links below refer to the earlier `pipelens` Worker.
+Worker previews use `rill` in Sahils Account (`fd45c2fd4ed792bf5ec776fae6b64d5d`). Next.js runs through OpenNext on Cloudflare Workers.
 
 Use the pinned project-local Wrangler 4.151.3. `wrangler preview` creates an isolated named branch Preview with a moving branch URL and a unique deployment URL per upload. This avoids promoting preview commits to production. The command is currently an open beta; configuration and limitations may change. No persistence or GitHub secrets are bound to previews in this milestone.
 
@@ -49,7 +47,7 @@ gh variable set CLOUDFLARE_PREVIEWS_ENABLED --body true --repo syndrizzle/CSET45
 
 The first command prompts privately for the token; do not paste it into chat, a command argument, a tracked file, or a workflow. The account ID is already in Wrangler config and is not a secret. The preview feature flag is disabled until explicitly enabled so checks do not pretend deployment is configured when credentials are absent.
 
-Push the commits when ready. The repository has no earlier remote history; this session creates local commits without assuming permission to push. No hosted Actions run is claimed until the workflow executes on GitHub. Use `gh run list --repo syndrizzle/CSET456Project` and inspect the run summary for preview links after pushing.
+After an authorized push, use `gh run list --repo syndrizzle/CSET456Project` and inspect the run summary for preview links. The live integration was verified against an existing Actions run from an earlier revision.
 
 ## Troubleshooting and cleanup
 
@@ -62,7 +60,14 @@ Push the commits when ready. The repository has no earlier remote history; this 
 
 ## Verification status
 
-Verified on 2026-10-22:
+### rill live workspace on 2026-11-30
+
+- The hosted preview reports `8a6d17a3a02512503e96534720cb75ade8833d19` in `/api/health`. Both URLs were checked. [Branch preview](https://main-0d6e4079-rill.syndrizzle.workers.dev) · [Verified commit deployment](https://1dad4d77-rill.syndrizzle.workers.dev).
+- The hosted desktop flow loaded the project’s live CI run and matched two jobs to the recorded workflow YAML. It displayed one verified dependency, preserved the preview job’s skipped outcome, linked to the job’s GitHub logs, and retained the selected job on refresh. [GitHub Actions run](https://github.com/syndrizzle/CSET456Project/actions/runs/39763786652/attempts/1).
+- Lint, binding and route types, TypeScript, all 74 tests, and the OpenNext Worker build passed. The browser checks covered desktop at 1280px and touch at 390px, keyboard focus and selection, graph controls, theme restoration, and synthetic slow, empty and failed responses. Final local and hosted checks found no page overflow or browser exceptions. Local workerd returned the exact commit and handled GitHub’s real anonymous rate limit with HTTP 429.
+- The manual preview used local Wrangler OAuth. A read-only GitHub check found neither `CLOUDFLARE_API_TOKEN` nor `CLOUDFLARE_PREVIEWS_ENABLED`. Automatic CI uploads still require those settings.
+
+### PipeLens foundation on 2026-10-22
 
 - Lint with zero warnings, generated Cloudflare/Next types and TypeScript passed.
 - All 40 Vitest cases passed: 33 pipeline-domain cases and 7 deployment-parser cases.
