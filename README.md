@@ -2,7 +2,7 @@
 
 Inspect public GitHub Actions runs, job dependencies, and execution steps.
 
-[Open the rill preview](https://main-0d6e4079-rill.syndrizzle.workers.dev).
+[Open rill](https://rill.sahil.lol) · [Branch preview](https://main-0d6e4079-rill.syndrizzle.workers.dev).
 
 ## Open a pipeline
 
@@ -39,13 +39,14 @@ Next.js 16.4.6 runs through OpenNext on Cloudflare Workers. The UI uses the supp
 - Run history is paginated and offers the latest attempt reported for each run. The API loads up to 500 jobs per attempt. Active timings are snapshots and update when you refresh.
 - rill reads public Actions data. GitHub Actions executes the workflows and hosts their logs.
 
-## Cloudflare previews
+## Cloudflare deployments
 
 ```sh
 bun run deploy:preview
+bun run deploy:production
 ```
 
-Run this on a clean committed tree. The script checks the code, builds the Worker, and validates the preview's homepage and exact commit. The CI workflow gates preview uploads on successful checks. Automatic uploads use the repository secret `CLOUDFLARE_API_TOKEN` and variable `CLOUDFLARE_PREVIEWS_ENABLED=true`. [Deployment instructions and verification](docs/deployment.md).
+Run either command on a clean committed tree. Both check the code, build the Worker, and validate the deployed homepage, commit and environment. GitHub Actions gates production deployment on successful checks and the `production` environment. [Deployment instructions and verification](docs/deployment.md).
 
 ## Project records
 

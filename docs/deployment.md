@@ -1,8 +1,8 @@
-# Cloudflare commit previews
+# Cloudflare deployments
 
 ## Target and model
 
-Worker previews use `rill` in Sahils Account (`fd45c2fd4ed792bf5ec776fae6b64d5d`). Next.js runs through OpenNext on Cloudflare Workers.
+The `rill` Worker in Sahils Account (`fd45c2fd4ed792bf5ec776fae6b64d5d`) serves production on [rill.sahil.lol](https://rill.sahil.lol). Wrangler provisions the exact Custom Domain and exposes isolated previews on `workers.dev`. Next.js runs through OpenNext on Cloudflare Workers. [Cloudflare Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/).
 
 Use the pinned project-local Wrangler 4.151.3. `wrangler preview` creates an isolated named branch Preview with a moving branch URL and a unique deployment URL per upload. This avoids promoting preview commits to production. The command is currently an open beta; configuration and limitations may change. No persistence or GitHub secrets are bound to previews in this milestone.
 
@@ -29,7 +29,29 @@ bun run deploy:preview
 
 The command runs checks and builds the Worker before uploading. `scripts/deploy-preview.mjs` rejects a dirty working tree, derives a stable branch preview name plus a hash to avoid slug collisions, and tags the deployment with the actual Git HEAD. It passes arguments without shell interpolation, then checks the unique deployment's health/commit and homepage. It prints branch and unique deployment URLs. Repeating on the same branch updates its preview; older commit deployments retain unique URLs.
 
-Optional explicit preview name: `RILL_PREVIEW_NAME=demo bun run deploy:preview`. Names are validated. No production deployment script or custom domain is configured.
+Optional explicit preview name: `RILL_PREVIEW_NAME=demo bun run deploy:preview`. Names are validated.
+
+## Production deploys, logs, and variables
+
+```sh
+bun run deploy:production
+bunx wrangler tail rill
+```
+
+The production script uses `wrangler deploy --strict` from a clean checkout. It tags the deployment and confirms `/api/health` has the expected `RILL_COMMIT` and `RILL_ENVIRONMENT`. The production hostname uses the `production` binding and branch previews use `preview`. Copy `.dev.vars.example` to `.dev.vars` for the `development` binding locally. Add the optional `GITHUB_TOKEN` only as a Worker secret or in ignored local configuration. It authenticates the app’s public GitHub data requests.
+
+Workers Logs stores invocation logs and runtime errors. View them under **Workers & Pages → rill → Observability** or use `wrangler tail rill` for a live stream. [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/).
+
+## Automatic GitHub Actions production deploys
+
+The `production` job runs on `main` after `checks`, downloads the checked Worker artifact, and records the result in the GitHub **production** environment. The environment accepts only `main`. Give an API token **Workers Scripts Edit** on Sahils Account and **Workers Routes Edit** plus **Zone Read** for `sahil.lol`. Set the environment secret and repository variable with:
+
+```sh
+gh secret set CLOUDFLARE_API_TOKEN --env production --repo syndrizzle/CSET456Project
+gh variable set CLOUDFLARE_PRODUCTION_ENABLED --body true --repo syndrizzle/CSET456Project
+```
+
+GitHub encrypts the deployment token and passes it to Wrangler for the production job. The optional preview job uses a separate repository secret. [GitHub deployment environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
 
 ## Automatic GitHub Actions previews
 
@@ -56,7 +78,7 @@ After an authorized push, use `gh run list --repo syndrizzle/CSET456Project` and
 - Inspect local authentication with `bunx wrangler whoami`. Never print credential config files or tokens.
 - Keep `keep_names: false` in Wrangler config. Otherwise esbuild can inject `__name` helpers into next-themes' serialized inline script, breaking the initial theme only in the Worker build. Verify browser console errors and stored-theme reloads after deployment. See [OpenNext's explanation](https://opennext.js.org/cloudflare/howtos/keep_names).
 - After a branch is finished, delete its named Preview with `bunx wrangler preview delete --name <preview-name> --skip-confirmation`. Automatic cleanup is deferred until a PR workflow is needed.
-- Production deployments, Docker packaging, container scanning and historical data storage remain later milestones.
+- Docker packaging, container scanning and historical data storage remain later milestones.
 
 ## Verification status
 

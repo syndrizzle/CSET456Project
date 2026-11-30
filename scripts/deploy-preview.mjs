@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { execFileSync, spawnSync } from "node:child_process"
 import { appendFileSync } from "node:fs"
 import { parsePreviewOutput } from "../lib/deployment/preview-output.mjs"
+import { verifyDeployment } from "../lib/deployment/verify-deployment.mjs"
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim()
 
@@ -59,32 +60,7 @@ console.log(
   `Commit: ${commit}\nBranch preview: ${previewUrl}\nCommit deployment: ${commitUrl}`
 )
 
-// Bounded retry for propagation, checking the Worker route and homepage.
-let healthy = false
-for (let attempt = 0; attempt < 5; attempt++) {
-  try {
-    const response = await fetch(`${commitUrl.replace(/\/$/, "")}/api/health`, {
-      signal: AbortSignal.timeout(15_000),
-    })
-    const health = await response.json()
-    const home = await fetch(commitUrl, { signal: AbortSignal.timeout(15_000) })
-    healthy =
-      response.ok &&
-      health.status === "ok" &&
-      health.service === "rill" &&
-      health.commit === commit &&
-      home.ok &&
-      (await home.text()).includes("Pipeline workspace")
-    if (healthy) break
-  } catch {
-    /* Retry transient deployment propagation or network failures. */
-  }
-  if (attempt < 4) await new Promise((resolve) => setTimeout(resolve, 2000))
-}
-if (!healthy)
-  throw new Error(
-    "Preview created, but smoke check failed. Inspect the Cloudflare deployment before retrying."
-  )
+await verifyDeployment(commitUrl, commit, "preview")
 
 console.log("Smoke check: passed")
 if (process.env.GITHUB_STEP_SUMMARY) {

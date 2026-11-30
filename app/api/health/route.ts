@@ -9,6 +9,7 @@ export function GET() {
       status: "ok",
       service: "rill",
       commit: env.RILL_COMMIT || null,
+      environment: env.RILL_ENVIRONMENT,
     },
     { headers: { "Cache-Control": "no-store" } }
   )

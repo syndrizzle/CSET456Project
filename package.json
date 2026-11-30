@@ -21,7 +21,8 @@
     "preview": "bun run build:worker && opennextjs-cloudflare preview",
     "preview:serve": "opennextjs-cloudflare preview",
     "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
-    "deploy:preview": "bun run check && bun run build:worker && node scripts/deploy-preview.mjs"
+    "deploy:preview": "bun run check && bun run build:worker && node scripts/deploy-preview.mjs",
+    "deploy:production": "bun run check && bun run build:worker && node scripts/deploy-production.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
