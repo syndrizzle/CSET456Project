@@ -132,7 +132,7 @@
   }
 }
 
-[data-pipeline-graph] .react-flow__node-job:focus-visible {
-  outline: auto;
+[data-pipeline-graph] .react-flow__node-job.selectable:focus-visible {
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
