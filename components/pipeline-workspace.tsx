@@ -1,213 +1,255 @@
 "use client"
 
 import { useState } from "react"
+import {
+  Alert02Icon,
+  ArrowUpRight01Icon,
+  Github01Icon,
+  WorkflowSquare02Icon,
+} from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
-import { AppHeader } from "@/components/app-header"
+import { AppHeader, RillLogo } from "@/components/app-header"
+import { Home } from "@/components/home"
 import { JobDetails } from "@/components/pipeline/job-details"
-import { JobList } from "@/components/pipeline/job-list"
-import { RepositorySearch } from "@/components/pipeline/repository-search"
-import { DemoHistory, RunHistory } from "@/components/pipeline/run-history"
+import { PipelineView } from "@/components/pipeline/pipeline-view"
+import { RepositoryForm } from "@/components/pipeline/repository-form"
+import {
+  RunHistoryCard,
+  RunHistorySheet,
+  type RunHistoryProps,
+} from "@/components/pipeline/run-history"
 import { RunOverview } from "@/components/pipeline/run-overview"
 import {
-  PipelineMessage,
-  WorkspaceError,
+  PipelineSkeleton,
+  RunOverviewSkeleton,
+  WorkspaceState,
 } from "@/components/pipeline/workspace-feedback"
-import { Button } from "@/components/ui/button"
-import { CardDescription } from "@/components/ui/card"
-import { useGitHubRuns } from "@/hooks/use-github-runs"
+import { Button, buttonVariants } from "@/components/ui/button"
 import {
-  fixtureGraph,
-  FIXTURE_NOW,
-  type Scenario,
-} from "@/lib/pipeline/fixtures"
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { useGitHubRuns } from "@/hooks/use-github-runs"
+import type { WorkspaceLocation } from "@/lib/github/location"
 import type { PipelineGraph } from "@/lib/pipeline/model"
 
-function InspectedRun({
+function SelectedJob({
   graph,
   now,
-  live,
+  workflowUrl,
 }: {
   graph: PipelineGraph
   now: number
-  live?: React.ComponentProps<typeof RunOverview>["live"]
+  workflowUrl?: string
 }) {
   const [selectedId, setSelectedId] = useState("")
-  const [showDependencies, setShowDependencies] = useState(true)
   const selected =
     graph.nodes.find((node) => node.id === selectedId) ??
     graph.nodes.find((node) => node.data.state === "failure") ??
     graph.nodes[0]
 
   return (
-    <div className="grid min-w-0 gap-4">
-      <RunOverview
+    <>
+      <PipelineView
         graph={graph}
         selectedId={selected?.id ?? ""}
-        showDependencies={showDependencies}
-        live={live}
+        workflowUrl={workflowUrl}
         onSelect={setSelectedId}
-        onDependencies={setShowDependencies}
       />
       {selected && (
-        <div className="grid min-w-0 items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
-          <JobList
-            nodes={graph.nodes}
-            selectedId={selected.id}
-            onSelect={setSelectedId}
-          />
+        <div className="relative min-w-0 duration-200 motion-safe:animate-in motion-safe:fade-in xl:min-h-96 xl:self-stretch">
           <JobDetails data={selected.data} now={now} />
         </div>
       )}
-    </div>
+    </>
   )
 }
 
-export function PipelineWorkspace() {
-  const [scenario, setScenario] = useState<Scenario>("failure")
-  const { query, history, selection, jobs, loadRuns, selectRun, showDemo } =
-    useGitHubRuns()
+export function PipelineWorkspace({ initial }: { initial: WorkspaceLocation }) {
+  const { query, history, selection, jobs, loadRuns, selectRun, reset } =
+    useGitHubRuns(initial)
+  const open = (repository: string) => void loadRuns(repository)
+
+  if (!query)
+    return (
+      <div className="flex min-h-dvh flex-col">
+        <AppHeader />
+        <Home onOpen={open} />
+      </div>
+    )
+
   const repository =
-    history.state === "ready" ? history.data.repository : query?.repository
+    history.state === "ready" ? history.data.repository : query.repository
   const currentJobs =
     jobs.state === "ready"
       ? jobs.data
       : jobs.state === "idle"
         ? undefined
         : jobs.previous
-  const selectedRun = selection && repository ? { selection, repository } : null
+  const now =
+    currentJobs?.fetchedAt ??
+    (history.state === "ready" ? history.data.fetchedAt : 0)
+  const outcome = currentJobs ?? selection ?? undefined
+  const historyProps: RunHistoryProps = {
+    repository,
+    runs: history.state === "ready" ? history.data.runs : [],
+    selection,
+    currentOutcome: currentJobs,
+    page: query.page,
+    hasMore: history.state === "ready" && history.data.hasMore,
+    loading: history.state === "loading",
+    error: history.state === "error" ? history.message : undefined,
+    now,
+    onPage: (page) => void loadRuns(repository, page, { mode: "replace" }),
+    onReload: () =>
+      void loadRuns(repository, query.page, {
+        run: selection?.id,
+        mode: "replace",
+      }),
+    onSelect: (run) => {
+      if (run.id !== selection?.id || jobs.state === "error")
+        void selectRun(repository, run)
+    },
+  }
+  const search = (
+    <RepositoryForm
+      key={repository}
+      defaultValue={repository}
+      loading={history.state === "loading"}
+      onSubmit={open}
+    />
+  )
 
   return (
-    <>
-      <AppHeader />
-      <main className="mx-auto grid max-w-[96rem] gap-4 p-4 md:gap-6 md:p-6">
-        <RepositorySearch
-          repository={repository}
-          loading={history.state === "loading"}
-          onSearch={(value) => void loadRuns(value)}
-          onDemo={showDemo}
-        />
-        <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)]">
-          {query ? (
-            <RunHistory
-              runs={history.state === "ready" ? history.data.runs : []}
-              selection={selection}
-              currentOutcome={currentJobs}
-              page={query.page}
-              hasMore={history.state === "ready" && history.data.hasMore}
-              loading={history.state === "loading"}
-              onPage={(page) =>
-                void loadRuns(repository ?? query.repository, page)
+    <div className="flex min-h-dvh flex-col lg:h-dvh">
+      <AppHeader
+        start={
+          <>
+            <div className="lg:hidden">
+              <RunHistorySheet {...historyProps} search={search} />
+            </div>
+            <div className="hidden w-full max-w-80 lg:block">{search}</div>
+          </>
+        }
+        center={<RillLogo onHome={() => reset()} />}
+        end={
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <a
+                  className={buttonVariants({ variant: "ghost", size: "icon" })}
+                  href={`https://github.com/${repository}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Open ${repository} on GitHub`}
+                />
               }
-              onSelect={(run) => {
-                if (
-                  repository &&
-                  (run.id !== selection?.id || jobs.state === "error")
-                )
-                  void selectRun(repository, run)
-              }}
             >
-              {history.state === "loading" && (
-                <CardDescription role="status">
-                  Loading workflow runs…
-                </CardDescription>
-              )}
-              {history.state === "error" && (
-                <div className="grid gap-3">
-                  <WorkspaceError>{history.message}</WorkspaceError>
-                  <div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        void loadRuns(query.repository, query.page)
-                      }
-                    >
-                      Retry runs
-                    </Button>
-                  </div>
-                </div>
-              )}
-              {history.state === "ready" && !history.data.runs.length && (
-                <CardDescription>
-                  No workflow runs on this page.
-                </CardDescription>
-              )}
-            </RunHistory>
+              <HugeiconsIcon icon={Github01Icon} aria-hidden="true" />
+            </TooltipTrigger>
+            <TooltipContent>{repository}</TooltipContent>
+          </Tooltip>
+        }
+      />
+      <main className="grid min-h-0 flex-1 duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 lg:grid-cols-[22rem_minmax(0,1fr)]">
+        <aside
+          aria-label="Run history"
+          className="hidden min-h-0 p-3 pt-0 lg:block lg:pr-0"
+        >
+          <RunHistoryCard {...historyProps} />
+        </aside>
+        <div className="min-w-0 p-3 pt-0 lg:overflow-y-auto">
+          {history.state === "error" ? (
+            <WorkspaceState
+              icon={Alert02Icon}
+              title="This repository could not be opened"
+              description={history.message}
+            >
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button onClick={historyProps.onReload}>Try again</Button>
+                <Button variant="outline" onClick={() => reset()}>
+                  Choose another repository
+                </Button>
+              </div>
+            </WorkspaceState>
+          ) : history.state === "ready" && !history.data.runs.length ? (
+            <WorkspaceState
+              icon={WorkflowSquare02Icon}
+              title="No workflow runs yet"
+              description={`${repository} has no GitHub Actions runs on this page.`}
+            >
+              <a
+                className={buttonVariants({ variant: "outline" })}
+                href={`https://github.com/${repository}/actions`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open Actions on GitHub
+                <HugeiconsIcon
+                  icon={ArrowUpRight01Icon}
+                  aria-hidden="true"
+                  data-icon="inline-end"
+                />
+              </a>
+            </WorkspaceState>
           ) : (
-            <DemoHistory scenario={scenario} onScenario={setScenario} />
-          )}
-
-          {query ? (
-            <div className="grid min-w-0 gap-4">
-              {selectedRun && currentJobs && (
-                <InspectedRun
-                  key={`${selectedRun.repository}/${selectedRun.selection.id}/${selectedRun.selection.run_attempt}`}
+            <div
+              key={
+                selection
+                  ? `${selection.id}/${selection.run_attempt}`
+                  : "loading"
+              }
+              className="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_24rem]"
+            >
+              <div className="min-w-0 xl:col-span-2">
+                {selection && outcome ? (
+                  <RunOverview
+                    repository={repository}
+                    run={selection}
+                    outcome={outcome}
+                    jobCount={currentJobs?.graph.nodes.length}
+                    now={now}
+                    refreshing={jobs.state === "loading" && !!currentJobs}
+                    refreshError={
+                      jobs.state === "error" && currentJobs
+                        ? jobs.message
+                        : undefined
+                    }
+                    onRefresh={() =>
+                      void selectRun(repository, selection, currentJobs)
+                    }
+                  />
+                ) : (
+                  <RunOverviewSkeleton />
+                )}
+              </div>
+              {currentJobs ? (
+                <SelectedJob
                   graph={currentJobs.graph}
                   now={currentJobs.fetchedAt}
-                  live={{
-                    repository: selectedRun.repository,
-                    run: selectedRun.selection,
-                    status: currentJobs.status,
-                    conclusion: currentJobs.conclusion,
-                    workflowUrl: currentJobs.workflowUrl,
-                    refreshing: jobs.state === "loading",
-                    refreshError:
-                      jobs.state === "error" ? jobs.message : undefined,
-                    onRefresh: () =>
-                      void selectRun(
-                        selectedRun.repository,
-                        selectedRun.selection,
-                        currentJobs
-                      ),
-                  }}
+                  workflowUrl={currentJobs.workflowUrl}
+                />
+              ) : jobs.state === "error" && selection ? (
+                <WorkspaceState
+                  icon={Alert02Icon}
+                  title="Jobs could not be loaded"
+                  description={jobs.message}
+                >
+                  <Button onClick={() => void selectRun(repository, selection)}>
+                    Try again
+                  </Button>
+                </WorkspaceState>
+              ) : (
+                <PipelineSkeleton
+                  label={selection ? "Loading jobs" : "Loading workflow runs"}
                 />
               )}
-              {jobs.state === "loading" && !currentJobs && (
-                <PipelineMessage loading>
-                  <CardDescription role="status">Loading jobs…</CardDescription>
-                </PipelineMessage>
-              )}
-              {jobs.state === "error" && !currentJobs && (
-                <PipelineMessage>
-                  <WorkspaceError>{jobs.message}</WorkspaceError>
-                  {selectedRun && (
-                    <div>
-                      <Button
-                        variant="outline"
-                        onClick={() =>
-                          void selectRun(
-                            selectedRun.repository,
-                            selectedRun.selection
-                          )
-                        }
-                      >
-                        Retry jobs
-                      </Button>
-                    </div>
-                  )}
-                </PipelineMessage>
-              )}
-              {jobs.state === "idle" && (
-                <PipelineMessage loading={history.state === "loading"}>
-                  <CardDescription>
-                    {history.state === "ready"
-                      ? "No run to inspect."
-                      : history.state === "loading"
-                        ? "Loading run history…"
-                        : "Load runs to open a pipeline."}
-                  </CardDescription>
-                </PipelineMessage>
-              )}
             </div>
-          ) : (
-            <InspectedRun
-              key={scenario}
-              graph={fixtureGraph(scenario)}
-              now={FIXTURE_NOW}
-            />
           )}
         </div>
       </main>
-    </>
+    </div>
   )
 }

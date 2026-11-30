@@ -2,13 +2,13 @@ import { Handle, Position, type Node, type NodeProps } from "@xyflow/react"
 
 import {
   Card,
-  CardContent,
+  CardAction,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
 import { formatDuration, type PipelineNodeData } from "@/lib/pipeline/model"
-import { PipelineStatus } from "./pipeline-status"
+import { PipelineStatus, statuses } from "./pipeline-status"
 
 export type JobFlowNode = Node<
   PipelineNodeData & {
@@ -21,8 +21,9 @@ export type JobFlowNode = Node<
 >
 
 export function JobNode({ data }: NodeProps<JobFlowNode>) {
+  const duration = formatDuration(data.durationMs)
   return (
-    <Card size="sm" className="w-56">
+    <Card size="sm" className="w-60">
       {data.incoming && (
         <Handle
           type="target"
@@ -38,11 +39,14 @@ export function JobNode({ data }: NodeProps<JobFlowNode>) {
         >
           {data.job.name}
         </CardTitle>
-        <CardDescription>{formatDuration(data.durationMs)}</CardDescription>
+        <CardDescription>
+          {statuses[data.state].label}
+          {data.durationMs !== null && ` · ${duration}`}
+        </CardDescription>
+        <CardAction>
+          <PipelineStatus state={data.state} compact />
+        </CardAction>
       </CardHeader>
-      <CardContent>
-        <PipelineStatus state={data.state} />
-      </CardContent>
       {data.outgoing && (
         <Handle
           type="source"

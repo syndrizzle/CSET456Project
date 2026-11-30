@@ -9,12 +9,13 @@ import {
   PIPELINE_ROW_GAP,
   type PipelineGraph as Graph,
 } from "@/lib/pipeline/model"
-import { GraphControls } from "./graph-controls"
+import { fitOptions, GraphControls, InitialView } from "./graph-controls"
 import { JobNode, type JobFlowNode } from "./job-node"
 
 const nodeTypes = { job: JobNode }
-const fitOptions = { padding: 0.15, maxZoom: 1 }
 const narrowGraphQuery = "(width < 640px)"
+// Stacked layouts only need room beside each node, not for horizontal edges.
+const NARROW_COLUMN_GAP = 264
 
 function subscribeToNarrowGraph(onChange: () => void) {
   const screen = window.matchMedia(narrowGraphQuery)
@@ -32,6 +33,7 @@ type PipelineGraphProps = {
   graph: Graph
   selectedId: string
   showDependencies: boolean
+  onDependencies: (pressed: boolean) => void
   onSelect: (id: string) => void
 }
 
@@ -39,6 +41,7 @@ export function PipelineGraph({
   graph,
   selectedId,
   showDependencies,
+  onDependencies,
   onSelect,
 }: PipelineGraphProps) {
   const { resolvedTheme } = useTheme()
@@ -66,7 +69,7 @@ export function PipelineGraph({
       ? node.position
       : graph.edges.length
         ? {
-            x: (node.position.y / PIPELINE_ROW_GAP) * PIPELINE_COLUMN_GAP,
+            x: (node.position.y / PIPELINE_ROW_GAP) * NARROW_COLUMN_GAP,
             y: (node.position.x / PIPELINE_COLUMN_GAP) * PIPELINE_ROW_GAP,
           }
         : { x: 0, y: index * PIPELINE_ROW_GAP },
@@ -83,7 +86,7 @@ export function PipelineGraph({
 
   return (
     <div
-      className="h-80 2xl:h-96"
+      className="h-[min(60dvh,34rem)] min-h-80"
       data-pipeline-graph
       role="region"
       aria-label="Interactive pipeline graph"
@@ -119,7 +122,13 @@ export function PipelineGraph({
         proOptions={{ hideAttribution: true }}
       >
         <Background />
-        <GraphControls selectedId={selectedId} />
+        <InitialView />
+        <GraphControls
+          selectedId={selectedId}
+          hasEdges={graph.edges.length > 0}
+          showDependencies={showDependencies}
+          onDependencies={onDependencies}
+        />
       </ReactFlow>
     </div>
   )

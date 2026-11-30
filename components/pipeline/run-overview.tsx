@@ -1,9 +1,13 @@
 import type { ReactNode } from "react"
 import {
   ArrowUpRight01Icon,
+  Calendar03Icon,
+  FlashIcon,
   GitBranchIcon,
   GitCommitIcon,
   RefreshIcon,
+  StopWatchIcon,
+  WorkflowSquare02Icon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
@@ -11,191 +15,173 @@ import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Toggle } from "@/components/ui/toggle"
-import { ItemDescription } from "@/components/ui/item"
+import { Spinner } from "@/components/ui/spinner"
+import {
+  formatRelativeTime,
+  formatTimestamp,
+  runDurationMs,
+} from "@/lib/format"
 import type { WorkflowRun } from "@/lib/github/types"
-import { getState, type PipelineGraph as Graph } from "@/lib/pipeline/model"
-import { PipelineGraph } from "./pipeline-graph"
+import { formatDuration, getState } from "@/lib/pipeline/model"
 import { PipelineStatus } from "./pipeline-status"
 import { WorkspaceError } from "./workspace-feedback"
 
-type LiveRun = {
-  repository: string
-  run: WorkflowRun
-  status: string
-  conclusion: string | null
-  workflowUrl?: string
-  refreshing?: boolean
-  refreshError?: string
-  onRefresh: () => void
-}
-
-function RunMetadata({ live }: { live: LiveRun }) {
+function Meta({
+  icon,
+  label,
+  children,
+}: {
+  icon: Parameters<typeof HugeiconsIcon>[0]["icon"]
+  label: string
+  children: ReactNode
+}) {
   return (
-    <>
-      <CardTitle>
-        <h2 className="[overflow-wrap:anywhere]">
-          {live.run.display_title || live.run.name}
-        </h2>
-      </CardTitle>
-      <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <span className="[overflow-wrap:anywhere]">
-          {live.run.name} #{live.run.run_number} · Attempt{" "}
-          {live.run.run_attempt}
-        </span>
-        {live.run.head_branch && (
-          <span className="flex min-w-0 items-center gap-1">
-            <HugeiconsIcon
-              icon={GitBranchIcon}
-              aria-hidden="true"
-              className="size-4 shrink-0"
-            />
-            <span className="[overflow-wrap:anywhere]">
-              {live.run.head_branch}
-            </span>
-          </span>
-        )}
-        <span className="flex items-center gap-1">
-          <HugeiconsIcon
-            icon={GitCommitIcon}
-            aria-hidden="true"
-            className="size-4"
-          />
-          <code title={live.run.head_sha}>{live.run.head_sha.slice(0, 7)}</code>
-        </span>
-      </CardDescription>
-    </>
+    <span className="flex min-w-0 items-center gap-1.5" title={label}>
+      <HugeiconsIcon
+        icon={icon}
+        aria-hidden="true"
+        className="size-4 shrink-0"
+      />
+      <span className="sr-only">{label}: </span>
+      <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
+    </span>
   )
 }
 
+/** The selected run: what it is, how it ended and where to go next. */
 export function RunOverview({
-  graph,
-  selectedId,
-  showDependencies,
-  live,
-  onSelect,
-  onDependencies,
+  repository,
+  run,
+  outcome,
+  jobCount,
+  now,
+  refreshing,
+  refreshError,
+  onRefresh,
 }: {
-  graph: Graph
-  selectedId: string
-  showDependencies: boolean
-  live?: LiveRun
-  onSelect: (id: string) => void
-  onDependencies: (pressed: boolean) => void
+  repository: string
+  run: WorkflowRun
+  outcome: Pick<WorkflowRun, "status" | "conclusion">
+  jobCount?: number
+  now: number
+  refreshing: boolean
+  refreshError?: string
+  onRefresh: () => void
 }) {
-  const count = graph.nodes.length
-  let provenance: ReactNode = count
-    ? "Dependencies could not be verified."
-    : "GitHub has not reported jobs for this attempt."
-  if (graph.dependencySource) {
-    provenance =
-      graph.edges.length && !showDependencies ? (
-        "Connections hidden."
-      ) : live?.workflowUrl ? (
-        <>
-          {graph.edges.length ? "Connections from " : "No dependencies in "}
-          <a href={live.workflowUrl} target="_blank" rel="noreferrer">
-            workflow YAML
-          </a>
-          .
-        </>
-      ) : (
-        "Connections from the demo dependency map."
-      )
-  }
+  // A run that finished after the list loaded has a stale `updated_at`.
+  const duration =
+    outcome.status === run.status || outcome.status === "in_progress"
+      ? runDurationMs({ ...run, status: outcome.status }, now)
+      : null
+  const age = formatRelativeTime(run.created_at, now)
+  const runUrl = `https://github.com/${repository}/actions/runs/${run.id}/attempts/${run.run_attempt}`
 
   return (
     <Card>
       <CardHeader>
-        {live ? (
-          <RunMetadata live={live} />
-        ) : (
-          <>
-            <CardTitle>
-              <h2>Node application</h2>
-            </CardTitle>
-            <CardDescription>CI</CardDescription>
-          </>
-        )}
         <div className="flex flex-wrap items-center gap-2">
-          {live && <PipelineStatus state={getState(live)} />}
-          <Badge variant="outline">
-            {count} {count === 1 ? "job" : "jobs"}
-          </Badge>
-          {live && (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={live.onRefresh}
-                disabled={live.refreshing}
-              >
-                <HugeiconsIcon
-                  icon={RefreshIcon}
-                  aria-hidden="true"
-                  data-icon="inline-start"
-                />
-                {live.refreshing ? "Refreshing jobs…" : "Refresh jobs"}
-              </Button>
-              <a
-                className={buttonVariants({ variant: "ghost", size: "sm" })}
-                href={`https://github.com/${live.repository}/actions/runs/${live.run.id}/attempts/${live.run.run_attempt}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                GitHub run
-                <HugeiconsIcon
-                  icon={ArrowUpRight01Icon}
-                  aria-hidden="true"
-                  data-icon="inline-end"
-                />
-              </a>
-            </>
+          <PipelineStatus state={getState(outcome)} />
+          {jobCount !== undefined && (
+            <Badge variant="outline">
+              {jobCount} {jobCount === 1 ? "job" : "jobs"}
+            </Badge>
+          )}
+          {duration !== null && (
+            <Badge variant="outline" title="Run duration">
+              <HugeiconsIcon icon={StopWatchIcon} aria-hidden="true" />
+              {formatDuration(duration)}
+            </Badge>
           )}
         </div>
-        {live?.refreshError && (
-          <WorkspaceError>{live.refreshError}</WorkspaceError>
-        )}
+        <CardTitle>
+          <h1 className="[overflow-wrap:anywhere]">
+            {run.display_title || run.name}
+          </h1>
+        </CardTitle>
+        <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <Meta icon={WorkflowSquare02Icon} label="Workflow">
+            {run.name} #{run.run_number}
+            {run.run_attempt > 1 && ` · attempt ${run.run_attempt}`}
+          </Meta>
+          {run.head_branch && (
+            <Meta icon={GitBranchIcon} label="Branch">
+              {run.head_branch}
+            </Meta>
+          )}
+          <Meta icon={GitCommitIcon} label="Commit">
+            <a
+              href={`https://github.com/${repository}/commit/${run.head_sha}`}
+              target="_blank"
+              rel="noreferrer"
+              title={run.head_sha}
+            >
+              <code>{run.head_sha.slice(0, 7)}</code>
+            </a>
+          </Meta>
+          <Meta icon={FlashIcon} label="Event">
+            {run.event.replaceAll("_", " ")}
+          </Meta>
+          {age && (
+            <Meta icon={Calendar03Icon} label="Created">
+              <time
+                dateTime={run.created_at}
+                title={formatTimestamp(run.created_at) ?? undefined}
+              >
+                {age}
+              </time>
+            </Meta>
+          )}
+        </CardDescription>
+        <CardAction className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onRefresh}
+            disabled={refreshing}
+            aria-label="Refresh jobs"
+          >
+            {refreshing ? (
+              <Spinner
+                data-icon="inline-start"
+                aria-hidden="true"
+                role="presentation"
+              />
+            ) : (
+              <HugeiconsIcon
+                icon={RefreshIcon}
+                aria-hidden="true"
+                data-icon="inline-start"
+              />
+            )}
+            <span className="hidden sm:inline">Refresh</span>
+          </Button>
+          <a
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+            href={runUrl}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Open run on GitHub"
+          >
+            <span className="hidden sm:inline">GitHub</span>
+            <HugeiconsIcon
+              icon={ArrowUpRight01Icon}
+              aria-hidden="true"
+              data-icon="inline-end"
+            />
+          </a>
+        </CardAction>
       </CardHeader>
-      {count > 0 && (
-        <CardContent className="min-w-0">
-          <PipelineGraph
-            graph={graph}
-            selectedId={selectedId}
-            showDependencies={showDependencies}
-            onSelect={onSelect}
-          />
+      {refreshError && (
+        <CardContent>
+          <WorkspaceError>{refreshError}</WorkspaceError>
         </CardContent>
       )}
-      <CardFooter className="flex-wrap justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <ItemDescription>{provenance}</ItemDescription>
-          {count > 0 && (
-            <ItemDescription>
-              <a href="https://reactflow.dev/" target="_blank" rel="noreferrer">
-                React Flow
-              </a>
-            </ItemDescription>
-          )}
-        </div>
-        {graph.edges.length > 0 && (
-          <Toggle
-            variant="outline"
-            pressed={showDependencies}
-            onPressedChange={onDependencies}
-            aria-label="Show dependencies"
-          >
-            <HugeiconsIcon icon={GitBranchIcon} aria-hidden="true" />
-            Connections
-          </Toggle>
-        )}
-      </CardFooter>
     </Card>
   )
 }

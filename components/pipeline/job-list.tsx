@@ -1,15 +1,15 @@
-import { buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Item,
   ItemActions,
   ItemContent,
   ItemDescription,
   ItemGroup,
+  ItemMedia,
   ItemTitle,
 } from "@/components/ui/item"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { formatDuration, type PipelineGraph } from "@/lib/pipeline/model"
-import { PipelineStatus } from "./pipeline-status"
+import { PipelineStatus, statuses } from "./pipeline-status"
 
 type JobListProps = {
   nodes: PipelineGraph["nodes"]
@@ -17,60 +17,45 @@ type JobListProps = {
   onSelect: (id: string) => void
 }
 
+/** The same jobs as the graph, ordered for scanning and keyboard selection. */
 export function JobList({ nodes, selectedId, onSelect }: JobListProps) {
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle>
-            <h2>Jobs</h2>
-          </CardTitle>
-          <a
-            className={buttonVariants({
-              size: "sm",
-              variant: "outline",
-              className: "md:hidden",
-            })}
-            href="#job-details"
-          >
-            Job details
-          </a>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <ItemGroup
-          aria-label="Select job"
-          className="max-h-56 overflow-y-auto p-1"
-        >
-          {nodes.map(({ id, data }) => (
-            <div role="listitem" key={id}>
-              <Item
-                size="xs"
-                variant={selectedId === id ? "muted" : "default"}
-                render={
-                  <button
-                    type="button"
-                    aria-pressed={selectedId === id}
-                    onClick={() => onSelect(id)}
-                  />
-                }
-              >
-                <ItemContent className="min-w-0">
-                  <ItemTitle className="text-left [overflow-wrap:anywhere]">
-                    {data.job.name}
-                  </ItemTitle>
-                  <ItemDescription>
-                    {formatDuration(data.durationMs)}
-                  </ItemDescription>
-                </ItemContent>
-                <ItemActions>
-                  <PipelineStatus state={data.state} />
-                </ItemActions>
-              </Item>
-            </div>
-          ))}
-        </ItemGroup>
-      </CardContent>
-    </Card>
+    <ScrollArea className="h-[min(60dvh,34rem)] min-h-80">
+      <ItemGroup aria-label="Jobs">
+        {nodes.map(({ id, data }) => (
+          <div role="listitem" key={id}>
+            <Item
+              size="sm"
+              variant={selectedId === id ? "muted" : "default"}
+              render={
+                <button
+                  type="button"
+                  aria-current={selectedId === id || undefined}
+                  onClick={() => onSelect(id)}
+                />
+              }
+            >
+              <ItemMedia>
+                <PipelineStatus state={data.state} compact />
+              </ItemMedia>
+              <ItemContent className="min-w-0">
+                <ItemTitle className="max-w-full" title={data.job.name}>
+                  <span className="truncate">{data.job.name}</span>
+                </ItemTitle>
+                <ItemDescription>
+                  {statuses[data.state].label} · {data.job.steps.length}{" "}
+                  {data.job.steps.length === 1 ? "step" : "steps"}
+                </ItemDescription>
+              </ItemContent>
+              <ItemActions>
+                <ItemDescription>
+                  {formatDuration(data.durationMs)}
+                </ItemDescription>
+              </ItemActions>
+            </Item>
+          </div>
+        ))}
+      </ItemGroup>
+    </ScrollArea>
   )
 }

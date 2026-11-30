@@ -1,59 +1,49 @@
-"use client"
-
+import type { ReactNode } from "react"
+import Link from "next/link"
 import { HugeiconsIcon } from "@hugeicons/react"
-import {
-  Moon02Icon,
-  Sun03Icon,
-  WorkflowSquare02Icon,
-} from "@hugeicons/core-free-icons"
-import { useTheme } from "next-themes"
+import { WorkflowSquare02Icon } from "@hugeicons/core-free-icons"
 
-import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { ThemeToggle } from "@/components/theme-toggle"
+import { buttonVariants } from "@/components/ui/button"
 
-export function AppHeader() {
-  const { resolvedTheme, setTheme } = useTheme()
-
+export function RillLogo({ onHome }: { onHome: () => void }) {
   return (
-    <header>
-      <div className="mx-auto flex max-w-[96rem] items-center justify-between gap-4 px-4 py-3 md:px-6">
-        <div className="flex items-center gap-2">
-          <HugeiconsIcon icon={WorkflowSquare02Icon} aria-hidden="true" />
-          <span>rill</span>
-        </div>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="outline"
-                size="icon"
-                aria-label="Toggle theme"
-                onClick={() =>
-                  setTheme(resolvedTheme === "dark" ? "light" : "dark")
-                }
-              />
-            }
-          >
-            <HugeiconsIcon
-              icon={Moon02Icon}
-              aria-hidden="true"
-              className="dark:hidden"
-            />
-            <HugeiconsIcon
-              icon={Sun03Icon}
-              aria-hidden="true"
-              className="hidden dark:block"
-            />
-          </TooltipTrigger>
-          <TooltipContent>Toggle theme</TooltipContent>
-        </Tooltip>
+    <Link
+      href="/"
+      aria-label="rill home"
+      className={buttonVariants({ variant: "ghost" })}
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+          return
+        // Workspace state lives on the client; returning home needs no request.
+        event.preventDefault()
+        onHome()
+      }}
+    >
+      <HugeiconsIcon icon={WorkflowSquare02Icon} aria-hidden="true" />
+      <span className="font-heading">rill</span>
+    </Link>
+  )
+}
+
+/** Three-column header that keeps the brand optically centred. */
+export function AppHeader({
+  start,
+  center,
+  end,
+}: {
+  start?: ReactNode
+  center?: ReactNode
+  end?: ReactNode
+}) {
+  return (
+    <header className="grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-3">
+      <div className="flex min-w-0 items-center gap-2">{start}</div>
+      <div className="flex justify-center">{center}</div>
+      <div className="flex min-w-0 items-center justify-end gap-1">
+        {end}
+        <ThemeToggle />
       </div>
-      <Separator />
     </header>
   )
 }

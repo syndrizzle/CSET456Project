@@ -2,6 +2,12 @@
 
 import { useEffect, useRef, useState } from "react"
 
+import { rememberRepository } from "@/hooks/use-recent-repositories"
+import {
+  locationUrl,
+  parseLocation,
+  type WorkspaceLocation,
+} from "@/lib/github/location"
 import type { RunJobs, RunsPage, WorkflowRun } from "@/lib/github/types"
 
 type RequestState<T> =
@@ -11,6 +17,7 @@ type RequestState<T> =
   | { state: "ready"; data: T }
 
 type Query = { repository: string; page: number }
+type HistoryMode = "push" | "replace" | "none"
 
 async function request<T>(
   resource: "runs" | "jobs",
@@ -41,34 +48,40 @@ function errorMessage(error: unknown) {
   return "Could not load GitHub data. Try again."
 }
 
-export function useGitHubRuns() {
-  const [query, setQuery] = useState<Query | null>(null)
-  const [history, setHistory] = useState<RequestState<RunsPage>>({
-    state: "idle",
-  })
+function writeLocation(location: WorkspaceLocation, mode: HistoryMode) {
+  const url = locationUrl(location)
+  if (
+    mode === "none" ||
+    url === `${window.location.pathname}${window.location.search}`
+  )
+    return
+  window.history[mode === "push" ? "pushState" : "replaceState"](null, "", url)
+}
+
+export function useGitHubRuns(initial: WorkspaceLocation) {
+  const [query, setQuery] = useState<Query | null>(() =>
+    initial.repository ? { repository: initial.repository, page: 1 } : null
+  )
+  const [history, setHistory] = useState<RequestState<RunsPage>>(() =>
+    initial.repository ? { state: "loading" } : { state: "idle" }
+  )
   const [selection, setSelection] = useState<WorkflowRun | null>(null)
   const [jobs, setJobs] = useState<RequestState<RunJobs>>({ state: "idle" })
   const historyRequest = useRef<AbortController>(null)
   const jobRequest = useRef<AbortController>(null)
 
-  useEffect(
-    () => () => {
-      historyRequest.current?.abort()
-      jobRequest.current?.abort()
-    },
-    []
-  )
-
   async function selectRun(
     repository: string,
     run: WorkflowRun,
-    previous?: RunJobs
+    previous?: RunJobs,
+    mode: HistoryMode = "replace"
   ) {
     jobRequest.current?.abort()
     const controller = new AbortController()
     jobRequest.current = controller
     setSelection(run)
     setJobs({ state: "loading", previous })
+    writeLocation({ repository, run: run.id }, mode)
     try {
       const data = await request<RunJobs>(
         "jobs",
@@ -82,7 +95,14 @@ export function useGitHubRuns() {
     }
   }
 
-  async function loadRuns(repository: string, page = 1) {
+  async function loadRuns(
+    repository: string,
+    page = 1,
+    {
+      run = null,
+      mode = "push",
+    }: { run?: number | null; mode?: HistoryMode } = {}
+  ) {
     historyRequest.current?.abort()
     jobRequest.current?.abort()
     const controller = new AbortController()
@@ -91,6 +111,7 @@ export function useGitHubRuns() {
     setHistory({ state: "loading" })
     setSelection(null)
     setJobs({ state: "idle" })
+    writeLocation({ repository, run }, mode)
     try {
       const data = await request<RunsPage>(
         "runs",
@@ -99,21 +120,58 @@ export function useGitHubRuns() {
       )
       if (controller.signal.aborted) return
       setHistory({ state: "ready", data })
-      if (data.runs[0]) void selectRun(data.repository, data.runs[0])
+      rememberRepository(data.repository)
+      const selected =
+        data.runs.find((candidate) => candidate.id === run) ?? data.runs[0]
+      if (selected) void selectRun(data.repository, selected)
+      else writeLocation({ repository: data.repository, run: null }, "replace")
     } catch (error) {
       if (!controller.signal.aborted)
         setHistory({ state: "error", message: errorMessage(error) })
     }
   }
 
-  function showDemo() {
+  function reset(mode: HistoryMode = "push") {
     historyRequest.current?.abort()
     jobRequest.current?.abort()
     setQuery(null)
     setHistory({ state: "idle" })
     setSelection(null)
     setJobs({ state: "idle" })
+    writeLocation({ repository: null, run: null }, mode)
   }
 
-  return { query, history, selection, jobs, loadRuns, selectRun, showDemo }
+  const handlers = useRef({ loadRuns, reset })
+  useEffect(() => {
+    handlers.current = { loadRuns, reset }
+  })
+
+  useEffect(() => {
+    if (initial.repository)
+      void handlers.current.loadRuns(initial.repository, 1, {
+        run: initial.run,
+        mode: "none",
+      })
+    function onPopState() {
+      const location = parseLocation(
+        new URLSearchParams(window.location.search)
+      )
+      if (location.repository)
+        void handlers.current.loadRuns(location.repository, 1, {
+          run: location.run,
+          mode: "none",
+        })
+      else handlers.current.reset("none")
+    }
+    window.addEventListener("popstate", onPopState)
+    return () => {
+      window.removeEventListener("popstate", onPopState)
+      historyRequest.current?.abort()
+      jobRequest.current?.abort()
+    }
+    // The server-provided location is only an initial value.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return { query, history, selection, jobs, loadRuns, selectRun, reset }
 }

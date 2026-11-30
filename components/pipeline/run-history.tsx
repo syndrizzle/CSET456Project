@@ -1,12 +1,19 @@
-import type { ReactNode } from "react"
-import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons"
+"use client"
+
+import { useState, type ReactNode } from "react"
+import {
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  RefreshIcon,
+  SidebarLeftIcon,
+} from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
-import { Badge } from "@/components/ui/badge"
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardFooter,
@@ -15,186 +22,280 @@ import {
 } from "@/components/ui/card"
 import {
   Item,
-  ItemActions,
   ItemContent,
   ItemDescription,
   ItemGroup,
+  ItemMedia,
   ItemTitle,
 } from "@/components/ui/item"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet"
+import { Skeleton } from "@/components/ui/skeleton"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { formatRelativeTime, formatTimestamp } from "@/lib/format"
 import type { WorkflowRun } from "@/lib/github/types"
-import { getState, type JobState } from "@/lib/pipeline/model"
-import type { Scenario } from "@/lib/pipeline/fixtures"
+import { getState } from "@/lib/pipeline/model"
 import { PipelineStatus } from "./pipeline-status"
 
-const demoRuns: Array<{
-  value: Scenario
-  name: string
-}> = [
-  { value: "failure", name: "Failed" },
-  { value: "success", name: "Successful" },
-  { value: "running", name: "Active" },
-]
-
-const dateFormatter = new Intl.DateTimeFormat(undefined, {
-  dateStyle: "medium",
-  timeZone: "UTC",
-})
-
-function RunRow({
-  selected,
-  title,
-  detail,
-  status,
-  onSelect,
-}: {
-  selected: boolean
-  title: string
-  detail?: string
-  status: JobState
-  onSelect: () => void
-}) {
-  return (
-    <div role="listitem">
-      <Item
-        size="xs"
-        variant={selected ? "muted" : "default"}
-        render={
-          <button type="button" aria-pressed={selected} onClick={onSelect} />
-        }
-      >
-        <ItemContent className="min-w-0">
-          <ItemTitle className="text-left [overflow-wrap:anywhere]">
-            {title}
-          </ItemTitle>
-          {detail && (
-            <ItemDescription className="[overflow-wrap:anywhere]">
-              {detail}
-            </ItemDescription>
-          )}
-        </ItemContent>
-        <ItemActions>
-          <PipelineStatus state={status} />
-        </ItemActions>
-      </Item>
-    </div>
-  )
-}
-
-export function DemoHistory({
-  scenario,
-  onScenario,
-}: {
-  scenario: Scenario
-  onScenario: (scenario: Scenario) => void
-}) {
-  return (
-    <Card>
-      <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-        <CardTitle>
-          <h2>Demo runs</h2>
-        </CardTitle>
-        <CardDescription>
-          <Badge variant="outline">Fixture data</Badge>
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div
-          role="group"
-          aria-label="Demo runs"
-          className="flex flex-wrap gap-2 lg:grid"
-        >
-          {demoRuns.map(({ value, name }) => (
-            <Button
-              key={value}
-              variant={value === scenario ? "secondary" : "outline"}
-              aria-pressed={value === scenario}
-              onClick={() => onScenario(value)}
-            >
-              {name}
-            </Button>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-export function RunHistory({
-  runs,
-  selection,
-  currentOutcome,
-  page,
-  hasMore,
-  loading,
-  children,
-  onPage,
-  onSelect,
-}: {
+export type RunHistoryProps = {
+  repository: string
   runs: WorkflowRun[]
   selection: WorkflowRun | null
   currentOutcome?: Pick<WorkflowRun, "status" | "conclusion">
   page: number
   hasMore: boolean
   loading: boolean
-  children?: ReactNode
+  error?: string
+  now: number
   onPage: (page: number) => void
+  onReload: () => void
   onSelect: (run: WorkflowRun) => void
+}
+
+function RunRow({
+  run,
+  selected,
+  outcome,
+  now,
+  onSelect,
+}: {
+  run: WorkflowRun
+  selected: boolean
+  outcome: Pick<WorkflowRun, "status" | "conclusion">
+  now: number
+  onSelect: () => void
 }) {
+  const age = formatRelativeTime(run.created_at, now)
+  const details = [`${run.name} #${run.run_number}`, run.head_branch].filter(
+    Boolean
+  )
+
   return (
-    <Card aria-busy={loading || undefined}>
+    <div role="listitem">
+      <Item
+        size="sm"
+        variant={selected ? "muted" : "default"}
+        title={formatTimestamp(run.created_at) ?? undefined}
+        render={
+          <button
+            type="button"
+            aria-current={selected || undefined}
+            onClick={onSelect}
+          />
+        }
+      >
+        <ItemMedia>
+          <PipelineStatus state={getState(outcome)} compact />
+        </ItemMedia>
+        <ItemContent className="min-w-0">
+          <div className="flex min-w-0 items-baseline justify-between gap-3">
+            <ItemTitle className="min-w-0">
+              <span className="truncate">{run.display_title || run.name}</span>
+            </ItemTitle>
+            {age && (
+              <ItemDescription className="shrink-0">{age}</ItemDescription>
+            )}
+          </div>
+          <ItemDescription className="truncate">
+            {details.join(" · ")}
+          </ItemDescription>
+        </ItemContent>
+      </Item>
+    </div>
+  )
+}
+
+function RunListSkeleton() {
+  return (
+    <div aria-hidden="true" className="grid gap-2.5">
+      {Array.from({ length: 8 }, (_, index) => (
+        <Item key={index} size="sm">
+          <ItemMedia>
+            <Skeleton className="h-5 w-7" />
+          </ItemMedia>
+          <ItemContent>
+            <Skeleton className="h-4 w-4/5" />
+            <Skeleton className="h-4 w-1/2" />
+          </ItemContent>
+        </Item>
+      ))}
+    </div>
+  )
+}
+
+function RunListBody({
+  runs,
+  selection,
+  currentOutcome,
+  loading,
+  error,
+  now,
+  onSelect,
+}: RunHistoryProps) {
+  if (loading)
+    return (
+      <>
+        <span role="status" className="sr-only">
+          Loading workflow runs
+        </span>
+        <RunListSkeleton />
+      </>
+    )
+  if (error) return <CardDescription>Runs are unavailable.</CardDescription>
+  if (!runs.length)
+    return <CardDescription>No workflow runs on this page.</CardDescription>
+  return (
+    <ItemGroup aria-label="Workflow runs">
+      {runs.map((run) => {
+        const selected = selection?.id === run.id
+        return (
+          <RunRow
+            key={run.id}
+            run={run}
+            selected={selected}
+            outcome={(selected && currentOutcome) || run}
+            now={now}
+            onSelect={() => onSelect(run)}
+          />
+        )
+      })}
+    </ItemGroup>
+  )
+}
+
+function RunPagination({ page, hasMore, loading, onPage }: RunHistoryProps) {
+  if (page === 1 && !hasMore) return null
+  return (
+    <>
+      <CardDescription>Page {page}</CardDescription>
+      <ButtonGroup aria-label="Run history pages">
+        <Button
+          variant="outline"
+          size="icon-sm"
+          aria-label="Newer runs"
+          disabled={loading || page === 1}
+          onClick={() => onPage(page - 1)}
+        >
+          <HugeiconsIcon icon={ArrowLeft01Icon} aria-hidden="true" />
+        </Button>
+        <Button
+          variant="outline"
+          size="icon-sm"
+          aria-label="Older runs"
+          disabled={loading || !hasMore}
+          onClick={() => onPage(page + 1)}
+        >
+          <HugeiconsIcon icon={ArrowRight01Icon} aria-hidden="true" />
+        </Button>
+      </ButtonGroup>
+    </>
+  )
+}
+
+function ReloadRuns({ loading, onReload }: RunHistoryProps) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Check for new runs"
+            disabled={loading}
+            onClick={onReload}
+          />
+        }
+      >
+        <HugeiconsIcon icon={RefreshIcon} aria-hidden="true" />
+      </TooltipTrigger>
+      <TooltipContent>Check for new runs</TooltipContent>
+    </Tooltip>
+  )
+}
+
+/** Desktop run history: a full-height panel beside the pipeline. */
+export function RunHistoryCard(props: RunHistoryProps) {
+  return (
+    <Card
+      size="sm"
+      aria-busy={props.loading || undefined}
+      className="h-full min-h-0"
+    >
       <CardHeader>
         <CardTitle>
           <h2>Workflow runs</h2>
         </CardTitle>
+        <CardAction>
+          <ReloadRuns {...props} />
+        </CardAction>
       </CardHeader>
-      <CardContent>
-        {children}
-        {!!runs.length && (
-          <ItemGroup
-            aria-label="Workflow runs"
-            className="max-h-80 overflow-y-auto p-1"
-          >
-            {runs.map((run) => {
-              const selected = selection?.id === run.id
-              return (
-                <RunRow
-                  key={run.id}
-                  selected={selected}
-                  title={`${run.name} #${run.run_number}`}
-                  detail={`${run.head_branch ? `${run.head_branch} · ` : ""}${dateFormatter.format(new Date(run.created_at))}`}
-                  status={getState((selected && currentOutcome) || run)}
-                  onSelect={() => onSelect(run)}
-                />
-              )
-            })}
-          </ItemGroup>
-        )}
+      <CardContent className="min-h-0 flex-1">
+        <ScrollArea className="h-full">
+          <RunListBody {...props} />
+        </ScrollArea>
       </CardContent>
-      {(page > 1 || hasMore) && (
+      {(props.page > 1 || props.hasMore) && (
         <CardFooter className="justify-between gap-2">
-          <CardDescription>Page {page}</CardDescription>
-          <ButtonGroup aria-label="Run history pages">
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label="Newer runs"
-              disabled={loading || page === 1}
-              onClick={() => onPage(page - 1)}
-            >
-              <HugeiconsIcon icon={ArrowLeft01Icon} aria-hidden="true" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label="Older runs"
-              disabled={loading || !hasMore}
-              onClick={() => onPage(page + 1)}
-            >
-              <HugeiconsIcon icon={ArrowRight01Icon} aria-hidden="true" />
-            </Button>
-          </ButtonGroup>
+          <RunPagination {...props} />
         </CardFooter>
       )}
     </Card>
+  )
+}
+
+/** Narrow-screen run history in a sheet that closes once a run is chosen. */
+export function RunHistorySheet({
+  search,
+  ...props
+}: RunHistoryProps & { search: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger
+        render={
+          <Button variant="ghost" size="icon" aria-label="Workflow runs" />
+        }
+      >
+        <HugeiconsIcon icon={SidebarLeftIcon} aria-hidden="true" />
+      </SheetTrigger>
+      <SheetContent
+        side="left"
+        aria-busy={props.loading || undefined}
+        className="data-[side=left]:w-[88%]"
+      >
+        <SheetHeader>
+          <SheetTitle>Workflow runs</SheetTitle>
+          <SheetDescription className="sr-only">
+            Choose a run from {props.repository}.
+          </SheetDescription>
+        </SheetHeader>
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-4 px-6 pb-6">
+          {search}
+          <ScrollArea className="min-h-0">
+            <RunListBody
+              {...props}
+              onSelect={(run) => {
+                setOpen(false)
+                props.onSelect(run)
+              }}
+            />
+          </ScrollArea>
+          <div className="flex items-center justify-between gap-2">
+            <RunPagination {...props} />
+          </div>
+        </div>
+      </SheetContent>
+    </Sheet>
   )
 }

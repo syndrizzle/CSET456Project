@@ -37,3 +37,9 @@ Use current Cloudflare Worker Previews (`wrangler preview`, project-local Wrangl
 The server checks repository visibility before loading run history or jobs. Both API routes accept only GitHub repository identifiers and positive numeric pagination or attempt values. The client uses GitHub's public API by default. An optional server-side token can raise request limits.
 
 Job requests identify an exact run attempt and page through available jobs up to the domain's 500-job limit. For push, scheduled and manually dispatched runs in the same public repository, rill can read the workflow at the reported SHA. It requires unique static names, a complete match with the API jobs and a valid dependency graph. Pull request events, matrix jobs, reusable workflows, dynamic names and incomplete or unavailable YAML leave jobs unconnected. GitHub still provides job and step outcomes for those runs.
+
+## 2026-12-01: Workspace redesign
+
+The first workspace read as an unfinished prototype: it opened on demo fixtures, the run history was too narrow and wrapped every line, and job details sat below the fold. At the user's request the demo was removed and the interface rebuilt from generated shadcn primitives (Empty, InputGroup, Sheet, ScrollArea, Kbd, Spinner) without custom component styling.
+
+The app now opens on a centred repository search. A loaded repository becomes a three-pane workspace: run history, the selected run with its jobs graph or list, and the selected job's steps. Narrow screens move the history into a sheet and stack the rest. The URL records the repository and run so views can be shared and navigated with the browser history. Motion is limited to entrances, skeleton replacement and graph camera moves; frequent selections stay instant.

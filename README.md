@@ -6,12 +6,12 @@ Inspect public GitHub Actions runs, job dependencies, and execution steps.
 
 ## Open a pipeline
 
-1. Enter a public GitHub repository as `owner/repo` or paste its repository URL.
-2. Select a workflow run. Use the history controls to browse older runs.
-3. Select a job in the graph or job list to see its status, conclusion, duration, and steps. Open **GitHub logs** for the job's full output.
-4. Use **Refresh jobs** for an updated snapshot of the selected attempt. Load the repository again to pick up new runs or attempts.
+1. Enter a public GitHub repository as `owner/repo`, paste its URL, or pick a suggestion. Recently opened repositories are remembered in this browser only.
+2. Select a workflow run from the history panel (the sidebar button on smaller screens). Page through older runs or check for new ones.
+3. Select a job in the graph or the list to see its status, conclusion, duration and steps. Open **Logs** for the job's full output on GitHub.
+4. Use **Refresh** for an updated snapshot of the selected attempt.
 
-The workspace opens with labelled fixture data so you can try failed, successful, and active runs before entering a repository.
+The address bar always reflects the open repository and run (`/?repo=owner/name&run=id`), so links can be shared and the back button works. Press `/` to change repository and `D` to toggle the theme.
 
 ## Local development
 

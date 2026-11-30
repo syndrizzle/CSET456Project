@@ -4,6 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { buttonVariants } from "@/components/ui/button"
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -15,9 +16,10 @@ import {
   ItemContent,
   ItemDescription,
   ItemGroup,
+  ItemMedia,
   ItemTitle,
 } from "@/components/ui/item"
-import { Separator } from "@/components/ui/separator"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   durationMs,
   formatDuration,
@@ -26,6 +28,7 @@ import {
 } from "@/lib/pipeline/model"
 import { PipelineStatus } from "./pipeline-status"
 
+/** One job: its raw GitHub outcome, timing and each step in order. */
 export function JobDetails({
   data,
   now,
@@ -34,94 +37,81 @@ export function JobDetails({
   now: number
 }) {
   const { job } = data
+  const facts = [
+    ["Duration", formatDuration(data.durationMs)],
+    ["Status", job.status.replaceAll("_", " ")],
+    ["Conclusion", job.conclusion?.replaceAll("_", " ") ?? "—"],
+  ]
 
   return (
     <section
       id="job-details"
       aria-label="Job details"
       tabIndex={-1}
-      className="min-w-0"
+      className="flex min-h-0 min-w-0 flex-col xl:absolute xl:inset-0"
     >
-      <Card>
+      <Card className="min-h-0 flex-1">
         <CardHeader>
           <CardTitle>
             <h2 aria-live="polite" className="[overflow-wrap:anywhere]">
               {job.name}
             </h2>
           </CardTitle>
-          <div className="flex flex-wrap items-center gap-2">
+          <CardDescription>
             <PipelineStatus state={data.state} />
-            {job.logUrl && (
+          </CardDescription>
+          {job.logUrl && (
+            <CardAction>
               <a
                 className={buttonVariants({ size: "sm", variant: "outline" })}
                 href={job.logUrl}
                 target="_blank"
                 rel="noreferrer"
               >
-                GitHub logs
+                Logs
                 <HugeiconsIcon
                   icon={ArrowUpRight01Icon}
                   aria-hidden="true"
                   data-icon="inline-end"
                 />
               </a>
-            )}
-          </div>
+            </CardAction>
+          )}
         </CardHeader>
-        <CardContent>
-          <div className="grid gap-4">
-            <ItemGroup aria-label="Job summary">
-              <Item role="listitem" variant="muted" size="sm">
-                <ItemContent>
-                  <ItemTitle>Duration</ItemTitle>
-                  <ItemDescription>
-                    {formatDuration(data.durationMs)}
-                  </ItemDescription>
-                </ItemContent>
-                <ItemContent>
-                  <ItemTitle>Status</ItemTitle>
-                  <ItemDescription>{job.status}</ItemDescription>
-                </ItemContent>
-                <ItemContent>
-                  <ItemTitle>Conclusion</ItemTitle>
-                  <ItemDescription>{job.conclusion ?? "—"}</ItemDescription>
-                </ItemContent>
-              </Item>
-            </ItemGroup>
-            <Separator />
-            <CardTitle>
-              <h3>Steps</h3>
-            </CardTitle>
-            {job.steps.length ? (
-              <ItemGroup
-                aria-label="Execution steps"
-                className="max-h-96 overflow-y-auto"
-              >
+        <CardContent className="flex min-h-0 flex-1 flex-col gap-4">
+          <Item variant="muted" size="sm" role="group" aria-label="Job summary">
+            {facts.map(([label, value]) => (
+              <ItemContent key={label}>
+                <ItemDescription>{label}</ItemDescription>
+                <ItemTitle>{value}</ItemTitle>
+              </ItemContent>
+            ))}
+          </Item>
+          {job.steps.length ? (
+            <ScrollArea className="min-h-0 flex-1">
+              <ItemGroup aria-label="Steps">
                 {job.steps.map((step) => (
-                  <Item
-                    role="listitem"
-                    variant="outline"
-                    size="xs"
-                    key={step.number}
-                  >
+                  <Item role="listitem" size="xs" key={step.number}>
+                    <ItemMedia>
+                      <PipelineStatus state={getState(step)} compact />
+                    </ItemMedia>
                     <ItemContent className="min-w-0">
-                      <ItemTitle className="[overflow-wrap:anywhere]">
-                        {step.name}
+                      <ItemTitle className="max-w-full" title={step.name}>
+                        <span className="truncate">{step.name}</span>
                       </ItemTitle>
-                      <ItemDescription>
-                        {step.number} · {formatDuration(durationMs(step, now))}
-                      </ItemDescription>
                     </ItemContent>
                     <ItemActions>
-                      <PipelineStatus state={getState(step)} />
+                      <ItemDescription>
+                        {formatDuration(durationMs(step, now))}
+                      </ItemDescription>
                     </ItemActions>
                   </Item>
                 ))}
               </ItemGroup>
-            ) : (
-              <CardDescription>No steps reported for this job.</CardDescription>
-            )}
-          </div>
+            </ScrollArea>
+          ) : (
+            <CardDescription>No steps reported for this job.</CardDescription>
+          )}
         </CardContent>
       </Card>
     </section>

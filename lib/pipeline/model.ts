@@ -99,8 +99,8 @@ export type PipelineGraph = {
   dependencySource: string | null
 }
 
-export const PIPELINE_COLUMN_GAP = 280
-export const PIPELINE_ROW_GAP = 156
+export const PIPELINE_COLUMN_GAP = 320
+export const PIPELINE_ROW_GAP = 136
 
 /** Validate external input; keep transformation pure and its clock explicit. */
 export function toPipelineGraph(

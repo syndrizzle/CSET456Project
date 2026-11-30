@@ -81,7 +81,7 @@ describe("graph correctness", () => {
     expect(graph.nodes.map((n) => n.id)).toEqual(["1", "2"])
     expect(graph.nodes.map((n) => n.position)).toEqual([
       { x: 0, y: 0 },
-      { x: 280, y: 0 },
+      { x: 320, y: 0 },
     ])
   })
   it("preserves parallel branches and a join even when input is out of order", () => {
@@ -95,7 +95,7 @@ describe("graph correctness", () => {
       ["2", "4"],
       ["3", "4"],
     ])
-    expect(graph.nodes.map((n) => n.position.x)).toEqual([0, 280, 280, 560])
+    expect(graph.nodes.map((n) => n.position.x)).toEqual([0, 320, 320, 640])
     expect(graph.nodes[1].position.y).not.toBe(graph.nodes[2].position.y)
     expect(graph.dependencySource).toContain("Controlled fixture")
   })
