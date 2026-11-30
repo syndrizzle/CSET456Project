@@ -1,6 +1,5 @@
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react"
 
-import { Badge } from "@/components/ui/badge"
 import {
   Card,
   CardContent,
@@ -21,7 +20,7 @@ export type JobFlowNode = Node<
   "job"
 >
 
-export function JobNode({ data, selected }: NodeProps<JobFlowNode>) {
+export function JobNode({ data }: NodeProps<JobFlowNode>) {
   return (
     <Card size="sm" className="w-56">
       {data.incoming && (
@@ -41,9 +40,8 @@ export function JobNode({ data, selected }: NodeProps<JobFlowNode>) {
         </CardTitle>
         <CardDescription>{formatDuration(data.durationMs)}</CardDescription>
       </CardHeader>
-      <CardContent className="flex items-center gap-2">
+      <CardContent>
         <PipelineStatus state={data.state} />
-        {selected && <Badge variant="outline">Selected</Badge>}
       </CardContent>
       {data.outgoing && (
         <Handle

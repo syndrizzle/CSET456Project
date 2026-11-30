@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react"
 import { Background, MarkerType, ReactFlow } from "@xyflow/react"
 import { useTheme } from "next-themes"
 import "@xyflow/react/dist/style.css"
+import "./pipeline-graph.css"
 
 import {
   PIPELINE_COLUMN_GAP,
@@ -102,6 +103,7 @@ export function PipelineGraph({
         key={vertical ? "vertical" : "horizontal"}
         nodes={nodes}
         edges={edges}
+        defaultMarkerColor={null}
         nodeTypes={nodeTypes}
         onNodeClick={(_, node) => onSelect(node.id)}
         nodesDraggable={false}
@@ -114,6 +116,7 @@ export function PipelineGraph({
         zoomOnScroll={false}
         preventScrolling={false}
         colorMode={hydrated && resolvedTheme === "dark" ? "dark" : "light"}
+        proOptions={{ hideAttribution: true }}
       >
         <Background />
         <GraphControls selectedId={selectedId} />

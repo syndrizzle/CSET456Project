@@ -1,0 +1,25 @@
+[data-pipeline-graph] {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+}
+
+[data-pipeline-graph] .react-flow {
+  --xy-background-color: var(--card);
+  --xy-background-pattern-color: var(--border);
+  --xy-edge-stroke: var(--muted-foreground);
+  --xy-edge-stroke-width: 1.5;
+  --xy-handle-background-color: var(--muted-foreground);
+  --xy-handle-border-color: var(--card);
+}
+
+[data-pipeline-graph] .react-flow__node-job.selected,
+[data-pipeline-graph] .react-flow__node-job.selectable:focus-visible {
+  border-radius: var(--radius-4xl);
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+[data-pipeline-graph] .react-flow__node-job.selectable:focus-visible {
+  outline-color: var(--foreground);
+}

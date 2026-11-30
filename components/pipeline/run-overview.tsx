@@ -173,8 +173,17 @@ export function RunOverview({
           />
         </CardContent>
       )}
-      <CardFooter className="flex-wrap justify-between gap-2">
-        <ItemDescription>{provenance}</ItemDescription>
+      <CardFooter className="flex-wrap justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <ItemDescription>{provenance}</ItemDescription>
+          {count > 0 && (
+            <ItemDescription>
+              <a href="https://reactflow.dev/" target="_blank" rel="noreferrer">
+                React Flow
+              </a>
+            </ItemDescription>
+          )}
+        </div>
         {graph.edges.length > 0 && (
           <Toggle
             variant="outline"
