@@ -113,7 +113,22 @@ describe("GitHub API", () => {
       ],
     })
     expect(fetch).toHaveBeenCalledTimes(2)
-    expect(fetch.mock.calls[0]?.[1]?.redirect).toBe("error")
+    expect(fetch.mock.calls[0]?.[1]?.redirect).toBe("manual")
+  })
+
+  it("rejects GitHub redirects without sending a follow-up request", async () => {
+    const { client, fetch } = mockClient({
+      [repoPath]: () =>
+        new Response(null, {
+          status: 301,
+          headers: { location: "https://api.github.com/repos/example/renamed" },
+        }),
+    })
+    await expect(client.listRuns(repository, 1)).rejects.toMatchObject({
+      status: 404,
+      message: expect.stringContaining("current URL"),
+    })
+    expect(fetch).toHaveBeenCalledTimes(1)
   })
 
   it("rejects a private repository even with a server credential", async () => {

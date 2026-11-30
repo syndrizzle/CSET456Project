@@ -118,7 +118,7 @@ export class GitHubClient {
         headers,
         signal,
         cache: "no-store",
-        redirect: "error",
+        redirect: "manual",
       })
     } catch {
       if (timeout.aborted)
@@ -137,6 +137,11 @@ export class GitHubClient {
         (response.headers.get("x-ratelimit-remaining") === "0" ||
           response.headers.has("retry-after")))
     await response.body?.cancel()
+    if (response.status >= 300 && response.status < 400)
+      throw new GitHubError(
+        "GitHub redirected this request. Use the repository’s current URL.",
+        404
+      )
     if (limited)
       throw new GitHubError(
         "GitHub’s rate limit was reached. Try again later.",
