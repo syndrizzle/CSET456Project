@@ -60,9 +60,13 @@ After an authorized push, use `gh run list --repo syndrizzle/CSET456Project` and
 
 ## Verification status
 
+### Graph theme update on 2026-11-30
+
+- The branch preview moved to `2c41136ccd93418bc456a017696d33034f3d04ac`. The homepage and exact-commit health checks passed. Browser checks in both local workerd and the hosted deployment verified the canvas and frame colors, matching arrows and edges, footer credit, keyboard focus, fit and zoom, connection toggling, and stored themes at 1280px and 390px. [Verified graph deployment](https://75bae69c-rill.syndrizzle.workers.dev).
+
 ### rill live workspace on 2026-11-30
 
-- The hosted preview reports `8a6d17a3a02512503e96534720cb75ade8833d19` in `/api/health`. Both URLs were checked. [Branch preview](https://main-0d6e4079-rill.syndrizzle.workers.dev) · [Verified commit deployment](https://1dad4d77-rill.syndrizzle.workers.dev).
+- The initial live workspace preview reported `8a6d17a3a02512503e96534720cb75ade8833d19` in `/api/health`. Both URLs were checked at deployment. [Branch preview](https://main-0d6e4079-rill.syndrizzle.workers.dev) · [Verified commit deployment](https://1dad4d77-rill.syndrizzle.workers.dev).
 - The hosted desktop flow loaded the project’s live CI run and matched two jobs to the recorded workflow YAML. It displayed one verified dependency, preserved the preview job’s skipped outcome, linked to the job’s GitHub logs, and retained the selected job on refresh. [GitHub Actions run](https://github.com/syndrizzle/CSET456Project/actions/runs/39763786652/attempts/1).
 - Lint, binding and route types, TypeScript, all 74 tests, and the OpenNext Worker build passed. The browser checks covered desktop at 1280px and touch at 390px, keyboard focus and selection, graph controls, theme restoration, and synthetic slow, empty and failed responses. Final local and hosted checks found no page overflow or browser exceptions. Local workerd returned the exact commit and handled GitHub’s real anonymous rate limit with HTTP 429.
 - The manual preview used local Wrangler OAuth. A read-only GitHub check found neither `CLOUDFLARE_API_TOKEN` nor `CLOUDFLARE_PREVIEWS_ENABLED`. Automatic CI uploads still require those settings.
