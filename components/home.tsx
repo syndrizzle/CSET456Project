@@ -21,12 +21,18 @@ const suggestions = [
   "vercel/next.js",
 ]
 
-export function Home({ onOpen }: { onOpen: (repository: string) => void }) {
+export function Home({
+  onOpen,
+  onIntent,
+}: {
+  onOpen: (repository: string) => void
+  onIntent?: () => void
+}) {
   const recent = useRecentRepositories()
   const repositories = recent.length ? recent : suggestions
 
   return (
-    <main className="flex flex-1 flex-col items-center justify-center px-4 pb-[10dvh] duration-400 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
+    <main className="flex flex-1 flex-col items-center justify-center px-4 pb-[10dvh]">
       <Empty className="flex-none">
         <EmptyHeader>
           <EmptyMedia variant="icon">
@@ -41,7 +47,9 @@ export function Home({ onOpen }: { onOpen: (repository: string) => void }) {
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent className="max-w-xl">
-          <RepositoryForm variant="hero" autoFocus onSubmit={onOpen} />
+          <div className="w-full" onFocus={onIntent} onPointerEnter={onIntent}>
+            <RepositoryForm variant="hero" autoFocus onSubmit={onOpen} />
+          </div>
           <div className="grid w-full gap-2">
             <EmptyDescription id="repository-suggestions">
               {recent.length ? "Recently opened" : "Try a public repository"}
@@ -56,6 +64,8 @@ export function Home({ onOpen }: { onOpen: (repository: string) => void }) {
                   key={repository}
                   variant="outline"
                   size="sm"
+                  onPointerEnter={onIntent}
+                  onFocus={onIntent}
                   onClick={() => onOpen(repository)}
                 >
                   {repository}

@@ -28,7 +28,7 @@ import {
   runDurationMs,
 } from "@/lib/format"
 import type { WorkflowRun } from "@/lib/github/types"
-import { formatDuration, getState } from "@/lib/pipeline/model"
+import { formatDuration, getState } from "@/lib/pipeline/state"
 import { PipelineStatus } from "./pipeline-status"
 import { WorkspaceError } from "./workspace-feedback"
 
@@ -132,6 +132,7 @@ export function RunOverview({
               <time
                 dateTime={run.created_at}
                 title={formatTimestamp(run.created_at) ?? undefined}
+                suppressHydrationWarning
               >
                 {age}
               </time>

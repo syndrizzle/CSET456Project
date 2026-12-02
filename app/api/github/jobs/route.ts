@@ -10,6 +10,8 @@ export function GET(request: Request) {
     const attempt = positiveInteger(params.get("attempt"))
     if (!run || !attempt)
       throw new GitHubError("Select a valid workflow run attempt.", 400)
-    return client.listJobs(params.get("repository") ?? "", run, attempt)
+    return client.listJobs(params.get("repository") ?? "", run, attempt, {
+      fresh: params.has("fresh"),
+    })
   })
 }

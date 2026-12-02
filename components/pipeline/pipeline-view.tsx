@@ -17,7 +17,7 @@ import { ItemDescription } from "@/components/ui/item"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { PipelineGraph as Graph, JobState } from "@/lib/pipeline/model"
 import { JobList } from "./job-list"
-import { PipelineGraph } from "./pipeline-graph"
+import { LazyPipelineGraph } from "./lazy-graph"
 
 const outcomes: Array<[JobState, string]> = [
   ["failure", "failed"],
@@ -115,7 +115,7 @@ export function PipelineView({
           <>
             <CardContent className="min-w-0">
               <TabsContent value="graph">
-                <PipelineGraph
+                <LazyPipelineGraph
                   graph={graph}
                   selectedId={selectedId}
                   showDependencies={showDependencies}

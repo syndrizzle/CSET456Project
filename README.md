@@ -9,7 +9,7 @@ Inspect public GitHub Actions runs, job dependencies, and execution steps.
 1. Enter a public GitHub repository as `owner/repo`, paste its URL, or pick a suggestion. Recently opened repositories are remembered in this browser only.
 2. Select a workflow run from the history panel (the sidebar button on smaller screens). Page through older runs or check for new ones.
 3. Select a job in the graph or the list to see its status, conclusion, duration and steps. Open **Logs** for the job's full output on GitHub.
-4. Use **Refresh** for an updated snapshot of the selected attempt.
+4. Runs that are still going update on their own while the tab is open. **Refresh** fetches a new snapshot at any time.
 
 The address bar always reflects the open repository and run (`/?repo=owner/name&run=id`), so links can be shared and the back button works. Press `/` to change repository and `D` to toggle the theme.
 
@@ -36,7 +36,7 @@ Next.js 16.4.6 runs through OpenNext on Cloudflare Workers. The UI uses the supp
 
 - GitHub supplies workflow runs, job status and conclusion, step timing, and links to logs. A skipped job can have several causes. Its outcome alone gives no reason for the skip.
 - Connections require static job names that match every execution job to workflow YAML at the run's commit. Pull requests, matrix jobs, reusable workflows, dynamic names, and YAML that cannot be verified still show jobs and steps without connections.
-- Run history is paginated and offers the latest attempt reported for each run. The API loads up to 500 jobs per attempt. Active timings are snapshots and update when you refresh.
+- Run history is paginated and offers the latest attempt reported for each run. The API loads up to 500 jobs per attempt. Active timings are snapshots that refresh every few seconds while the run is open. GitHub responses are cached briefly at the edge (finished attempts for a day), so repeated views are fast and light on rate limits.
 - rill reads public Actions data. GitHub Actions executes the workflows and hosts their logs.
 
 ## Cloudflare deployments

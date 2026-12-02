@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useRef, useState, type ReactNode } from "react"
 import {
   ArrowLeft01Icon,
   ArrowRight01Icon,
@@ -45,7 +45,8 @@ import {
 } from "@/components/ui/tooltip"
 import { formatRelativeTime, formatTimestamp } from "@/lib/format"
 import type { WorkflowRun } from "@/lib/github/types"
-import { getState } from "@/lib/pipeline/model"
+import { getState } from "@/lib/pipeline/state"
+import { moveFocus } from "./list-navigation"
 import { PipelineStatus } from "./pipeline-status"
 
 export type RunHistoryProps = {
@@ -61,7 +62,11 @@ export type RunHistoryProps = {
   onPage: (page: number) => void
   onReload: () => void
   onSelect: (run: WorkflowRun) => void
+  onPrefetch?: (run: WorkflowRun) => void
 }
+
+// Hover intent before warming a run, so sweeping across the list stays cheap.
+const PREFETCH_DELAY = 120
 
 function RunRow({
   run,
@@ -69,13 +74,16 @@ function RunRow({
   outcome,
   now,
   onSelect,
+  onPrefetch,
 }: {
   run: WorkflowRun
   selected: boolean
   outcome: Pick<WorkflowRun, "status" | "conclusion">
   now: number
   onSelect: () => void
+  onPrefetch?: () => void
 }) {
+  const intent = useRef<ReturnType<typeof setTimeout>>(undefined)
   const age = formatRelativeTime(run.created_at, now)
   const details = [`${run.name} #${run.run_number}`, run.head_branch].filter(
     Boolean
@@ -87,11 +95,19 @@ function RunRow({
         size="sm"
         variant={selected ? "muted" : "default"}
         title={formatTimestamp(run.created_at) ?? undefined}
+        // Local-time titles differ between the server and the browser.
+        suppressHydrationWarning
         render={
           <button
             type="button"
             aria-current={selected || undefined}
             onClick={onSelect}
+            onPointerEnter={() => {
+              if (onPrefetch)
+                intent.current = setTimeout(onPrefetch, PREFETCH_DELAY)
+            }}
+            onPointerLeave={() => clearTimeout(intent.current)}
+            onFocus={onPrefetch}
           />
         }
       >
@@ -142,6 +158,7 @@ function RunListBody({
   error,
   now,
   onSelect,
+  onPrefetch,
 }: RunHistoryProps) {
   if (loading)
     return (
@@ -156,7 +173,7 @@ function RunListBody({
   if (!runs.length)
     return <CardDescription>No workflow runs on this page.</CardDescription>
   return (
-    <ItemGroup aria-label="Workflow runs">
+    <ItemGroup aria-label="Workflow runs" onKeyDown={moveFocus}>
       {runs.map((run) => {
         const selected = selection?.id === run.id
         return (
@@ -167,6 +184,7 @@ function RunListBody({
             outcome={(selected && currentOutcome) || run}
             now={now}
             onSelect={() => onSelect(run)}
+            onPrefetch={onPrefetch && (() => onPrefetch(run))}
           />
         )
       })}

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 
-import { GitHubClient } from "./client"
+import { memoryCache } from "./cache"
+import { cacheTtl, GitHubClient } from "./client"
 import { resolveDependencies } from "./dependencies"
 import { parseRepository, positiveInteger } from "./repository"
 
@@ -11,6 +12,8 @@ const attemptPath = `${repoPath}/actions/runs/99/attempts/2`
 const jobsPath = (page: number) =>
   `${attemptPath}/jobs?per_page=100&page=${page}`
 const workflowPath = `${repoPath}/contents/.github/workflows/ci.yml?ref=${sha}`
+const runsPath = `${repoPath}/actions/runs?per_page=20&page=1`
+const emptyRuns = () => Response.json({ workflow_runs: [] })
 const workflow =
   "jobs:\n  deploy:\n    needs: [build]\n  build:\n    name: Compile\n"
 const publicRepo = {
@@ -132,12 +135,15 @@ describe("GitHub API", () => {
           status: 301,
           headers: { location: "https://api.github.com/repos/example/renamed" },
         }),
+      [runsPath]: emptyRuns,
     })
     await expect(client.listRuns(repository, 1)).rejects.toMatchObject({
       status: 404,
       message: expect.stringContaining("current URL"),
     })
-    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(fetch.mock.calls.map(([url]) => String(url))).not.toContain(
+      "https://api.github.com/repos/example/renamed"
+    )
   })
 
   it("rejects a private repository even with a server credential", async () => {
@@ -149,13 +155,14 @@ describe("GitHub API", () => {
             private: true,
             visibility: "private",
           }),
+        // History fetched in parallel must still be discarded.
+        [runsPath]: emptyRuns,
       },
       "synthetic-test-credential"
     )
     await expect(client.listRuns(repository, 1)).rejects.toMatchObject({
       status: 404,
     })
-    expect(fetch).toHaveBeenCalledTimes(1)
     expect(
       new Headers(fetch.mock.calls[0]?.[1]?.headers).has("authorization")
     ).toBe(true)
@@ -175,6 +182,7 @@ describe("GitHub API", () => {
             status,
             headers: new Headers(Object.entries(headers)),
           }),
+        [runsPath]: emptyRuns,
       })
       await expect(client.listRuns(repository, 1)).rejects.toMatchObject({
         status: result,
@@ -183,7 +191,10 @@ describe("GitHub API", () => {
   )
 
   it("rejects an unexpected response shape", async () => {
-    const { client } = mockClient({ [repoPath]: () => Response.json({}) })
+    const { client } = mockClient({
+      [repoPath]: () => Response.json({}),
+      [runsPath]: emptyRuns,
+    })
     await expect(client.listRuns(repository, 1)).rejects.toMatchObject({
       status: 502,
     })
@@ -218,7 +229,11 @@ describe("GitHub API", () => {
       "https://github.com/example/demo/actions/runs/99/job/4"
     )
     expect(
-      new Headers(fetch.mock.calls.at(-1)?.[1]?.headers).get("accept")
+      new Headers(
+        fetch.mock.calls.find(([url]) =>
+          String(url).includes("/contents/")
+        )?.[1]?.headers
+      ).get("accept")
     ).toBe("application/vnd.github.raw+json")
   })
 
@@ -316,5 +331,92 @@ describe("workflow dependency mapping", () => {
     ],
   ])("declines an ambiguous or malformed mapping %s", (source) => {
     expect(resolveDependencies(source, jobs, "test fixture")).toBeUndefined()
+  })
+})
+
+describe("GitHub response cache", () => {
+  const runsRoutes = {
+    [repoPath]: () => Response.json(publicRepo),
+    [runsPath]: emptyRuns,
+  }
+
+  function cachedClient(routes: Record<string, () => Response>) {
+    let now = 0
+    const cache = memoryCache(() => now)
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input) => {
+      const url = new URL(String(input))
+      const route = routes[url.pathname + url.search]
+      expect(route, url.pathname + url.search).toBeDefined()
+      return route()
+    })
+    return {
+      client: new GitHubClient({ fetch, cache }),
+      fetch,
+      advance: (seconds: number) => (now += seconds * 1000),
+    }
+  }
+
+  it("serves repeated history from cache until it expires or is bypassed", async () => {
+    const { client, fetch, advance } = cachedClient(runsRoutes)
+    await client.listRuns(repository, 1)
+    expect(fetch).toHaveBeenCalledTimes(2)
+    await client.listRuns(repository, 1)
+    expect(fetch).toHaveBeenCalledTimes(2)
+    await client.listRuns(repository, 1, { fresh: true })
+    // A fresh read refetches history but reuses the verified repository.
+    expect(fetch).toHaveBeenCalledTimes(3)
+    advance(cacheTtl.runs + 1)
+    await client.listRuns(repository, 1)
+    expect(fetch).toHaveBeenCalledTimes(4)
+  })
+
+  it("keeps completed attempts and only briefly caches active ones", async () => {
+    const jobRoutes = (status: string) => ({
+      [repoPath]: () => Response.json(publicRepo),
+      [attemptPath]: () =>
+        Response.json({
+          ...attempt,
+          status,
+          conclusion: status === "completed" ? "success" : null,
+          event: "pull_request",
+        }),
+      [jobsPath(1)]: () =>
+        Response.json({ jobs: [job(1, "build")], total_count: 1 }),
+    })
+
+    const completed = cachedClient(jobRoutes("completed"))
+    await completed.client.listJobs(repository, 99, 2)
+    completed.advance(cacheTtl.completedJobs - 60)
+    await completed.client.listJobs(repository, 99, 2)
+    expect(completed.fetch).toHaveBeenCalledTimes(3)
+
+    const active = cachedClient(jobRoutes("in_progress"))
+    await active.client.listJobs(repository, 99, 2)
+    await active.client.listJobs(repository, 99, 2)
+    expect(active.fetch).toHaveBeenCalledTimes(3)
+    active.advance(cacheTtl.activeJobs + 1)
+    await active.client.listJobs(repository, 99, 2)
+    expect(active.fetch).toHaveBeenCalledTimes(5)
+  })
+
+  it("never caches failures", async () => {
+    let visibility = "private"
+    const { client, fetch } = cachedClient({
+      [repoPath]: () =>
+        Response.json({
+          ...publicRepo,
+          visibility,
+          private: visibility !== "public",
+        }),
+      [runsPath]: emptyRuns,
+    })
+    await expect(client.listRuns(repository, 1)).rejects.toMatchObject({
+      status: 404,
+    })
+    visibility = "public"
+    await expect(client.listRuns(repository, 1)).resolves.toMatchObject({
+      runs: [],
+    })
+    expect(fetch).toHaveBeenCalledTimes(4)
   })
 })

@@ -3,6 +3,7 @@ import { Alert02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { AppHeader, RillLogo } from "@/components/app-header"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import {
   Empty,
@@ -102,5 +103,42 @@ export function PipelineSkeleton({ label }: { label: string }) {
         </CardContent>
       </Card>
     </>
+  )
+}
+
+/** The workspace layout while a deep link's first data is on its way. */
+export function WorkspaceShell() {
+  return (
+    <div className="flex min-h-dvh flex-col lg:h-dvh">
+      <AppHeader center={<RillLogo />} />
+      <main className="grid min-h-0 flex-1 lg:grid-cols-[22rem_minmax(0,1fr)]">
+        <div className="hidden min-h-0 p-3 pt-0 lg:block lg:pr-0">
+          <Card size="sm" aria-hidden="true" className="h-full">
+            <CardHeader>
+              <Skeleton className="h-5 w-32" />
+            </CardHeader>
+            <CardContent className="grid gap-5">
+              {Array.from({ length: 8 }, (_, index) => (
+                <div key={index} className="flex gap-3">
+                  <Skeleton className="h-5 w-7" />
+                  <div className="grid flex-1 gap-2">
+                    <Skeleton className="h-4 w-4/5" />
+                    <Skeleton className="h-4 w-1/2" />
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
+        <div className="min-w-0 p-3 pt-0">
+          <div className="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_24rem]">
+            <div className="min-w-0 xl:col-span-2">
+              <RunOverviewSkeleton />
+            </div>
+            <PipelineSkeleton label="Loading workflow runs" />
+          </div>
+        </div>
+      </main>
+    </div>
   )
 }

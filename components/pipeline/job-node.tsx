@@ -7,7 +7,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { formatDuration, type PipelineNodeData } from "@/lib/pipeline/model"
+import { formatDuration } from "@/lib/pipeline/state"
+import type { PipelineNodeData } from "@/lib/pipeline/model"
 import { PipelineStatus, statuses } from "./pipeline-status"
 
 export type JobFlowNode = Node<

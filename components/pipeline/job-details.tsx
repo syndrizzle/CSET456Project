@@ -20,12 +20,8 @@ import {
   ItemTitle,
 } from "@/components/ui/item"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import {
-  durationMs,
-  formatDuration,
-  getState,
-  type PipelineNodeData,
-} from "@/lib/pipeline/model"
+import { durationMs, formatDuration, getState } from "@/lib/pipeline/state"
+import type { PipelineNodeData } from "@/lib/pipeline/model"
 import { PipelineStatus } from "./pipeline-status"
 
 /** One job: its raw GitHub outcome, timing and each step in order. */

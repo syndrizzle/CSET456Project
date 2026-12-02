@@ -4,7 +4,6 @@ import { Geist_Mono, Public_Sans, Roboto_Slab } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
-import { TooltipProvider } from "@/components/ui/tooltip"
 
 const robotoSlabHeading = Roboto_Slab({
   subsets: ["latin"],
@@ -18,9 +17,11 @@ export const metadata: Metadata = {
 
 const publicSans = Public_Sans({ subsets: ["latin"], variable: "--font-sans" })
 
+// Only commit hashes use the mono face; keep it off the critical path.
 const fontMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
+  preload: false,
 })
 
 export default function RootLayout({
@@ -41,9 +42,7 @@ export default function RootLayout({
       )}
     >
       <body>
-        <ThemeProvider>
-          <TooltipProvider>{children}</TooltipProvider>
-        </ThemeProvider>
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   )

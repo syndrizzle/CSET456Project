@@ -4,11 +4,8 @@ import { useTheme } from "next-themes"
 import "@xyflow/react/dist/style.css"
 import "./pipeline-graph.css"
 
-import {
-  PIPELINE_COLUMN_GAP,
-  PIPELINE_ROW_GAP,
-  type PipelineGraph as Graph,
-} from "@/lib/pipeline/model"
+import { PIPELINE_COLUMN_GAP, PIPELINE_ROW_GAP } from "@/lib/pipeline/state"
+import type { PipelineGraph as Graph } from "@/lib/pipeline/model"
 import { fitOptions, GraphControls, InitialView } from "./graph-controls"
 import { JobNode, type JobFlowNode } from "./job-node"
 

@@ -8,7 +8,9 @@ import {
   ItemTitle,
 } from "@/components/ui/item"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { formatDuration, type PipelineGraph } from "@/lib/pipeline/model"
+import { formatDuration } from "@/lib/pipeline/state"
+import type { PipelineGraph } from "@/lib/pipeline/model"
+import { moveFocus } from "./list-navigation"
 import { PipelineStatus, statuses } from "./pipeline-status"
 
 type JobListProps = {
@@ -21,7 +23,7 @@ type JobListProps = {
 export function JobList({ nodes, selectedId, onSelect }: JobListProps) {
   return (
     <ScrollArea className="h-[min(60dvh,34rem)] min-h-80">
-      <ItemGroup aria-label="Jobs">
+      <ItemGroup aria-label="Jobs" onKeyDown={moveFocus}>
         {nodes.map(({ id, data }) => (
           <div role="listitem" key={id}>
             <Item

@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { jobSchema, toPipelineGraph, type Job } from "../pipeline/model"
+import type { JsonCache } from "./cache"
 import { resolveDependencies } from "./dependencies"
 import { parseRepository } from "./repository"
 import type { RunJobs, RunsPage, WorkflowRun } from "./types"
@@ -10,6 +11,13 @@ const runPageSize = 20
 const jobPageSize = 100
 const maxJobs = 500
 const jobLimitMessage = `This attempt exceeds the ${maxJobs}-job limit.`
+// Cache lifetimes (seconds). Completed attempts no longer change on GitHub.
+export const cacheTtl = {
+  repository: 600,
+  runs: 15,
+  activeJobs: 4,
+  completedJobs: 24 * 3600,
+}
 const workflowPath = /^\.github\/workflows\/[a-z\d_.-]+\.ya?ml$/i
 const shaPattern = /^[a-f\d]{40}$/i
 const workflowEvents = new Set(["push", "schedule", "workflow_dispatch"])
@@ -99,6 +107,7 @@ export class GitHubClient {
       signal?: AbortSignal
       token?: string
       fetch?: typeof fetch
+      cache?: JsonCache
     } = {}
   ) {}
 
@@ -173,13 +182,21 @@ export class GitHubClient {
     }
   }
 
-  private async publicRepository(input: string) {
+  private parse(input: string) {
     const repository = parseRepository(input)
     if (!repository)
       throw new GitHubError(
         "Enter a public GitHub repository as owner/repo.",
         400
       )
+    return repository
+  }
+
+  /** Canonical name of a public repository; data is never returned otherwise. */
+  private async publicRepository(repository: string) {
+    const key = `repository:${repository.toLowerCase()}`
+    const cached = await this.options.cache?.get<string>(key)
+    if (cached) return cached
     const response = await this.request(`/repos/${repository}`)
     const info = await this.read(response, repositorySchema)
     if (info.private || info.visibility !== "public")
@@ -193,40 +210,114 @@ export class GitHubClient {
         "GitHub returned an unexpected repository name.",
         502
       )
+    await this.options.cache?.set(key, canonical, cacheTtl.repository)
     return canonical
   }
 
-  async listRuns(input: string, page: number): Promise<RunsPage> {
-    const repository = await this.publicRepository(input)
-    const response = await this.request(
-      `/repos/${repository}/actions/runs?per_page=${runPageSize}&page=${page}`
-    )
-    const data = await this.read(response, runsSchema)
-    const runs: WorkflowRun[] = data.workflow_runs.map((run) => ({
-      ...run,
-      name: run.name || "Workflow run",
-    }))
-    return {
-      repository,
-      runs,
-      page,
-      hasMore: hasNext(response),
-      fetchedAt: Date.now(),
+  private async cached<T>(
+    key: string,
+    fresh: boolean,
+    load: () => Promise<{ value: T; ttl: number }>
+  ): Promise<T> {
+    if (!fresh) {
+      const hit = await this.options.cache?.get<T>(key)
+      if (hit) return hit
     }
+    const { value, ttl } = await load()
+    await this.options.cache?.set(key, value, ttl)
+    return value
+  }
+
+  async listRuns(
+    input: string,
+    page: number,
+    { fresh = false }: { fresh?: boolean } = {}
+  ): Promise<RunsPage> {
+    const requested = this.parse(input)
+    return this.cached(
+      `runs:${requested.toLowerCase()}:${page}`,
+      fresh,
+      async () => {
+        // Visibility and history load together; history is discarded unless public.
+        const history = this.request(
+          `/repos/${requested}/actions/runs?per_page=${runPageSize}&page=${page}`
+        ).then(async (response) => ({
+          data: await this.read(response, runsSchema),
+          hasMore: hasNext(response),
+        }))
+        history.catch(() => undefined)
+        const repository = await this.publicRepository(requested)
+        const { data, hasMore } = await history
+        const runs: WorkflowRun[] = data.workflow_runs.map((run) => ({
+          ...run,
+          name: run.name || "Workflow run",
+        }))
+        return {
+          value: { repository, runs, page, hasMore, fetchedAt: Date.now() },
+          ttl: cacheTtl.runs,
+        }
+      }
+    )
   }
 
   async listJobs(
     input: string,
     run: number,
+    attempt: number,
+    { fresh = false }: { fresh?: boolean } = {}
+  ): Promise<RunJobs> {
+    const requested = this.parse(input)
+    return this.cached(
+      `jobs:${requested.toLowerCase()}:${run}:${attempt}`,
+      fresh,
+      async () => {
+        const value = await this.loadJobs(requested, run, attempt)
+        return {
+          value,
+          ttl:
+            value.status === "completed"
+              ? cacheTtl.completedJobs
+              : cacheTtl.activeJobs,
+        }
+      }
+    )
+  }
+
+  private async loadJobs(
+    requested: string,
+    run: number,
     attempt: number
   ): Promise<RunJobs> {
-    const repository = await this.publicRepository(input)
-    const attemptPath = `/repos/${repository}/actions/runs/${run}/attempts/${attempt}`
-    const [metadata, jobs] = await Promise.all([
-      this.request(attemptPath).then((response) =>
-        this.read(response, attemptSchema)
-      ),
-      this.fetchJobs(attemptPath, run),
+    const attemptPath = `/repos/${requested}/actions/runs/${run}/attempts/${attempt}`
+    const metadataRequest = this.request(attemptPath).then((response) =>
+      this.read(response, attemptSchema)
+    )
+    // Start the workflow file as soon as the attempt names it, alongside job pages.
+    const workflowRequest = metadataRequest
+      .then(async (metadata) => {
+        if (
+          !workflowEvents.has(metadata.event) ||
+          !workflowPath.test(metadata.path) ||
+          metadata.head_repository?.full_name.toLowerCase() !==
+            requested.toLowerCase()
+        )
+          return undefined
+        const response = await this.request(
+          `/repos/${requested}/contents/${metadata.path}?ref=${metadata.head_sha}`,
+          "application/vnd.github.raw+json"
+        )
+        return workflowText(response)
+      })
+      .catch(() => undefined)
+    const jobsRequest = this.fetchJobs(attemptPath, run)
+    for (const pending of [metadataRequest, jobsRequest])
+      pending.catch(() => {})
+    // Repository errors (private, renamed, rate limited) explain the most.
+    const repository = await this.publicRepository(requested)
+    const [metadata, jobs, workflowSource] = await Promise.all([
+      metadataRequest,
+      jobsRequest,
+      workflowRequest,
     ])
     if (metadata.id !== run || metadata.run_attempt !== attempt)
       throw new GitHubError(
@@ -257,16 +348,11 @@ export class GitHubClient {
       workflowPath.test(metadata.path) &&
       jobs.every((job) => job.head_sha === metadata.head_sha)
     let workflowUrl: string | undefined
-    if (canVerify) {
+    if (canVerify && workflowSource !== undefined) {
       try {
-        const path = `/repos/${repository}/contents/${metadata.path}?ref=${metadata.head_sha}`
-        const response = await this.request(
-          path,
-          "application/vnd.github.raw+json"
-        )
         const source = `${metadata.path} @ ${metadata.head_sha}`
         const dependencies = resolveDependencies(
-          await workflowText(response),
+          workflowSource,
           executionJobs,
           source
         )
