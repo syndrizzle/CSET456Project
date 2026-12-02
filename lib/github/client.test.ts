@@ -334,6 +334,111 @@ describe("workflow dependency mapping", () => {
   })
 })
 
+describe("matrix and reusable workflow mapping", () => {
+  const named = (
+    id: number,
+    name: string,
+    conclusion: string | null = "success"
+  ) => ({ ...job(id, name), conclusion })
+  const yaml = [
+    "jobs:",
+    "  changes:",
+    "    name: Determine changes",
+    "  test-linux:",
+    "    name: cargo test (linux)",
+    "    needs: changes",
+    "  test-other:",
+    "    name: cargo test (${{ matrix.platform }})",
+    "    needs: changes",
+    "    strategy: { matrix: { platform: [macos, windows] } }",
+    "  node:",
+    "    needs: changes",
+    "    strategy: { matrix: { version: [20, 22] } }",
+    "  review:",
+    "    needs: changes",
+    "    uses: ./.github/workflows/review.yml",
+    "  report:",
+    "    needs: [test-linux, test-other, node]",
+  ].join("\n")
+  const jobs = [
+    named(1, "Determine changes"),
+    named(2, "cargo test (linux)"),
+    named(3, "cargo test (macos)"),
+    named(4, "cargo test (windows)"),
+    named(5, "node (20)"),
+    named(6, "node (22)"),
+    named(7, "review", "skipped"),
+    named(8, "report"),
+  ]
+
+  it("expands matrix jobs and keeps static names exact", () => {
+    const result = resolveDependencies(yaml, jobs, "captured fixture")
+    expect(result?.needs).toEqual({
+      "1": [],
+      "2": ["1"],
+      "3": ["1"],
+      "4": ["1"],
+      "5": ["1"],
+      "6": ["1"],
+      "7": ["1"],
+      "8": ["2", "3", "4", "5", "6"],
+    })
+  })
+
+  it("accepts a skipped matrix job under its unexpanded name", () => {
+    const skipped = [
+      ...jobs.filter((entry) => ![5, 6].includes(entry.id)),
+      named(5, "node", "skipped"),
+    ]
+    expect(
+      resolveDependencies(yaml, skipped, "captured fixture")?.needs["8"]
+    ).toEqual(["2", "3", "4", "5"])
+  })
+
+  it.each([
+    [
+      "a reusable workflow that ran",
+      jobs.map((entry) => (entry.id === 7 ? named(7, "review / scan") : entry)),
+      yaml,
+    ],
+    [
+      "a matrix job named without its values",
+      jobs.map((entry) => (entry.id === 5 ? named(5, "node") : entry)),
+      yaml,
+    ],
+    [
+      "a definition with no execution job",
+      jobs.filter((entry) => ![5, 6].includes(entry.id)),
+      yaml,
+    ],
+    [
+      "a job two templates could produce",
+      jobs,
+      yaml.replace(
+        "  report:",
+        "  bench:\n    name: cargo test (${{ matrix.kind }})\n    strategy: { matrix: { kind: [a] } }\n  report:"
+      ),
+    ],
+    [
+      "a name using non-matrix expressions",
+      jobs,
+      yaml.replace("${{ matrix.platform }}", "${{ inputs.platform }}"),
+    ],
+    [
+      "a strategy without a matrix",
+      jobs,
+      yaml.replace(
+        "    name: Determine changes",
+        "    name: Determine changes\n    strategy: { fail-fast: false }"
+      ),
+    ],
+  ])("declines %s", (_, executions, source) => {
+    expect(
+      resolveDependencies(source, executions, "captured fixture")
+    ).toBeUndefined()
+  })
+})
+
 describe("GitHub response cache", () => {
   const runsRoutes = {
     [repoPath]: () => Response.json(publicRepo),
