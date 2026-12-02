@@ -50,18 +50,22 @@ function Workspace(props: ComponentProps<WorkspaceModule["default"]>) {
 }
 
 /**
- * Deep links stream their first runs and jobs from the server. Suspense shows
- * the workspace shell immediately and swaps in real content as soon as it
- * arrives, before the page has even hydrated.
+ * Deep links render their first runs and jobs on the server. Cached data is in
+ * the first HTML; slower data streams through Suspense, which shows the
+ * workspace shell immediately and swaps in content before hydration.
  */
 export function PipelineWorkspace({
   initial,
   initialData,
+  resolved,
 }: {
   initial: WorkspaceLocation
   initialData?: InitialData
+  /** Data the server already had, rendered directly in the first HTML. */
+  resolved?: ResolvedData
 }) {
-  if (!initialData) return <App initial={initial} />
+  if (resolved || !initialData)
+    return <App initial={initial} resolved={resolved} />
   return (
     <Suspense fallback={<WorkspaceShell />}>
       <Resolved initial={initial} initialData={initialData} />
