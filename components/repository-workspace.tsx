@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import {
   Alert02Icon,
   ArrowUpRight01Icon,
@@ -11,7 +11,6 @@ import { HugeiconsIcon } from "@hugeicons/react"
 
 import { AppHeader, RillLogo } from "@/components/app-header"
 import { JobDetails } from "@/components/pipeline/job-details"
-import { preloadGraph } from "@/components/pipeline/lazy-graph"
 import { PipelineView } from "@/components/pipeline/pipeline-view"
 import { RepositoryForm } from "@/components/pipeline/repository-form"
 import {
@@ -71,14 +70,6 @@ function SelectedJob({
 
 export type WorkspaceProps = ReturnType<typeof useGitHubRuns>
 
-// On deep links this module runs before hydration: start React Flow right away.
-// When it is only being preloaded from the home page, wait until it is shown.
-if (
-  typeof window !== "undefined" &&
-  new URLSearchParams(window.location.search).has("repo")
-)
-  preloadGraph()
-
 /** The repository view. Loaded on demand so the home page stays small. */
 export default function RepositoryWorkspace({
   query,
@@ -90,7 +81,6 @@ export default function RepositoryWorkspace({
   reset,
 }: WorkspaceProps & { query: NonNullable<WorkspaceProps["query"]> }) {
   const open = (repository: string) => void loadRuns(repository)
-  useEffect(preloadGraph, [])
 
   const repository =
     history.state === "ready" ? history.data.repository : query.repository
