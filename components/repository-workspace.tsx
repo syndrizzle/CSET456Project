@@ -38,10 +38,12 @@ import type { PipelineGraph } from "@/lib/pipeline/model"
 function SelectedJob({
   graph,
   now,
+  run,
   workflowUrl,
 }: {
   graph: PipelineGraph
   now: number
+  run: { status: string; attempt: number }
   workflowUrl?: string
 }) {
   const [selectedId, setSelectedId] = useState("")
@@ -55,6 +57,7 @@ function SelectedJob({
       <PipelineView
         graph={graph}
         now={now}
+        run={run}
         selectedId={selected?.id ?? ""}
         workflowUrl={workflowUrl}
         onSelect={setSelectedId}
@@ -245,6 +248,10 @@ export default function RepositoryWorkspace({
                   <SelectedJob
                     graph={currentJobs.graph}
                     now={currentJobs.fetchedAt}
+                    run={{
+                      status: currentJobs.status,
+                      attempt: selection?.run_attempt ?? 1,
+                    }}
                     workflowUrl={currentJobs.workflowUrl}
                   />
                 ) : jobs.state === "error" && selection ? (

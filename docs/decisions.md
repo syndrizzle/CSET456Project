@@ -62,3 +62,24 @@ What made the difference, in order of impact: Workers Cache API for GitHub reads
 Deep-link mobile Lighthouse is limited by HTML size: the page carries the first runs and jobs both as markup and as React data. That is the cost of showing real content in the first paint and was accepted.
 
 Product additions in the same work: a job timeline, status filters for run history, live updates for unfinished runs, run prefetch on hover, keyboard navigation in lists, an installable web app manifest and icons, and branded not-found and error pages.
+
+## 2026-12-03: What-if simulator
+
+The viva asked what rill does that the GitHub Actions UI does not. GitHub shows the graph and how long each job took, but not which job actually decides when a run ends, how much faster the run would be if a given job were faster, or where effort is wasted on jobs with slack. The What if view answers "which job should I spend time optimizing?".
+
+Model (`lib/pipeline/simulate.ts`): from the verified dependency graph, each job becomes ready when its last dependency finishes, waits as long as it actually waited for a runner, then runs for its observed or edited duration. With no edits the replay reproduces every observed job end time exactly. Concurrency limits, shared caches and runner contention are not modelled, and the view is unavailable for unfinished runs, re-runs and runs without verified dependencies.
+
+Real complex workflows use matrices, which rill previously could not map. The resolver now maps matrix jobs and skipped reusable-workflow calls under strict one-to-one rules, which verifies astral-sh/ruff's CI: 51 jobs, 65 dependency edges.
+
+Validation on real runs (astral-sh/ruff `ci.yaml`, five consecutive successful pushes to main on 2026-12-02): model run A, give it run B's job durations, predict B's run time and compare with what B actually took.
+
+| A → B | Predicted | Actual | Error | Assuming no change |
+| --- | --- | --- | --- | --- |
+| 46924475506 → 46912630267 | 13m 9s | 13m 5s | +4 s (0.5%) | off by 152 s |
+| 46912630267 → 46899514707 | 10m 19s | 10m 20s | −1 s (0.2%) | off by 165 s |
+| 46899514707 → 46897885834 | 10m 17s | 10m 17s | 0 s | off by 3 s |
+| 46897885834 → 46891639705 | 10m 10s | 10m 8s | +2 s (0.3%) | off by 9 s |
+
+So run structure and runner waits are stable enough between runs for the model to predict a run's length from its job durations to within a few seconds. This checks the model's assumptions; it does not prove the effect of a particular optimisation, because GitHub data cannot tell rill how a job will behave after a change.
+
+On run 46924475506 the critical path was Determine changes → benchmarks instrumented ty (build) → benchmarks instrumented ty (simulation: constraint_set-2). Making the 6m 34s benchmark job instant saves only 26 s, because other benchmark jobs finish close behind it; the 3m 18s build job is worth up to 2m 6s, after which cargo fuzz build (7m 51s) becomes the bottleneck. That kind of answer is what the GitHub UI does not give.

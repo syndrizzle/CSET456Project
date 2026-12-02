@@ -12,7 +12,9 @@ const subscribeToNothing = () => () => {}
  * when idle, so deep links fetch it in the first wave. The graph needs the
  * browser to measure nodes: the server and hydration render a placeholder.
  */
-export function ClientPipelineGraph(props: ComponentProps<typeof PipelineGraph>) {
+export function ClientPipelineGraph(
+  props: ComponentProps<typeof PipelineGraph>
+) {
   const hydrated = useSyncExternalStore(
     subscribeToNothing,
     () => true,

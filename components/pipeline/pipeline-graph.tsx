@@ -30,6 +30,8 @@ type PipelineGraphProps = {
   graph: Graph
   selectedId: string
   showDependencies: boolean
+  /** `source->target` ids of connections on the critical path. */
+  criticalEdges?: Set<string>
   onDependencies: (pressed: boolean) => void
   onSelect: (id: string) => void
 }
@@ -38,6 +40,7 @@ export function PipelineGraph({
   graph,
   selectedId,
   showDependencies,
+  criticalEdges,
   onDependencies,
   onSelect,
 }: PipelineGraphProps) {
@@ -56,6 +59,7 @@ export function PipelineGraph({
     ? graph.edges.map((edge) => ({
         ...edge,
         markerEnd: { type: MarkerType.ArrowClosed },
+        className: criticalEdges?.has(edge.id) ? "critical" : undefined,
       }))
     : []
   const incoming = new Set(graph.edges.map((edge) => edge.target))

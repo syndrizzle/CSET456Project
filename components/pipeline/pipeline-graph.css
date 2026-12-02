@@ -23,3 +23,10 @@
 [data-pipeline-graph] .react-flow__node-job.selectable:focus-visible {
   outline-color: var(--foreground);
 }
+
+/* The critical path from the what-if model: the connections that decide when
+   the run ends. */
+[data-pipeline-graph] .react-flow__edge.critical .react-flow__edge-path {
+  stroke: var(--foreground);
+  stroke-width: 2.5;
+}
