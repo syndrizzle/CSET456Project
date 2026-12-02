@@ -2,7 +2,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "rill",
   "account_id": "fd45c2fd4ed792bf5ec776fae6b64d5d",
-  "main": ".open-next/worker.js",
+  // Wraps .open-next/worker.js; see worker.mjs.
+  "main": "worker.mjs",
   "keep_names": false,
   "compatibility_date": "2026-10-22",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
