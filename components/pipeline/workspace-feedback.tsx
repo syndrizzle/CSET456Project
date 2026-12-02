@@ -111,7 +111,7 @@ export function WorkspaceShell() {
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh">
       <AppHeader center={<RillLogo />} />
-      <main className="grid min-h-0 flex-1 lg:grid-cols-[22rem_minmax(0,1fr)]">
+      <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[22rem_minmax(0,1fr)]">
         <div className="hidden min-h-0 p-3 pt-0 lg:block lg:pr-0">
           <Card size="sm" aria-hidden="true" className="h-full">
             <CardHeader>
@@ -131,7 +131,7 @@ export function WorkspaceShell() {
           </Card>
         </div>
         <div className="min-w-0 p-3 pt-0">
-          <div className="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-3 xl:grid-cols-[minmax(0,1fr)_24rem]">
             <div className="min-w-0 xl:col-span-2">
               <RunOverviewSkeleton />
             </div>

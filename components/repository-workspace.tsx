@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import {
   Alert02Icon,
   ArrowUpRight01Icon,
@@ -55,6 +55,7 @@ function SelectedJob({
     <>
       <PipelineView
         graph={graph}
+        now={now}
         selectedId={selected?.id ?? ""}
         workflowUrl={workflowUrl}
         onSelect={setSelectedId}
@@ -70,8 +71,13 @@ function SelectedJob({
 
 export type WorkspaceProps = ReturnType<typeof useGitHubRuns>
 
-// This module runs before hydration on deep links; start React Flow right away.
-if (typeof window !== "undefined") preloadGraph()
+// On deep links this module runs before hydration: start React Flow right away.
+// When it is only being preloaded from the home page, wait until it is shown.
+if (
+  typeof window !== "undefined" &&
+  new URLSearchParams(window.location.search).has("repo")
+)
+  preloadGraph()
 
 /** The repository view. Loaded on demand so the home page stays small. */
 export default function RepositoryWorkspace({
@@ -84,6 +90,7 @@ export default function RepositoryWorkspace({
   reset,
 }: WorkspaceProps & { query: NonNullable<WorkspaceProps["query"]> }) {
   const open = (repository: string) => void loadRuns(repository)
+  useEffect(preloadGraph, [])
 
   const repository =
     history.state === "ready" ? history.data.repository : query.repository
@@ -165,7 +172,7 @@ export default function RepositoryWorkspace({
             </Tooltip>
           }
         />
-        <main className="grid min-h-0 flex-1 lg:grid-cols-[22rem_minmax(0,1fr)]">
+        <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[22rem_minmax(0,1fr)]">
           <aside
             aria-label="Run history"
             className="hidden min-h-0 p-3 pt-0 lg:block lg:pr-0"
@@ -213,7 +220,7 @@ export default function RepositoryWorkspace({
                     ? `${selection.id}/${selection.run_attempt}`
                     : "loading"
                 }
-                className="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_24rem]"
+                className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-3 xl:grid-cols-[minmax(0,1fr)_24rem]"
               >
                 <div className="min-w-0 xl:col-span-2">
                   {selection && outcome ? (

@@ -1,7 +1,11 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import { HierarchySquare02Icon, ListViewIcon } from "@hugeicons/core-free-icons"
+import {
+  HierarchySquare02Icon,
+  ListViewIcon,
+  TimelineIcon,
+} from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import {
@@ -17,6 +21,7 @@ import { ItemDescription } from "@/components/ui/item"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { PipelineGraph as Graph, JobState } from "@/lib/pipeline/model"
 import { JobList } from "./job-list"
+import { JobTimeline } from "./job-timeline"
 import { LazyPipelineGraph } from "./lazy-graph"
 
 const outcomes: Array<[JobState, string]> = [
@@ -41,20 +46,22 @@ function summary(graph: Graph) {
     .join(" · ")
 }
 
-/** Jobs for one attempt, as a dependency graph or a scannable list. */
+/** Jobs for one attempt: dependency graph, scannable list or time axis. */
 export function PipelineView({
   graph,
+  now,
   selectedId,
   workflowUrl,
   onSelect,
 }: {
   graph: Graph
+  now: number
   selectedId: string
   workflowUrl?: string
   onSelect: (id: string) => void
 }) {
   // Without verified connections a large graph is only a grid; the list scans better.
-  const [view, setView] = useState<"graph" | "list">(
+  const [view, setView] = useState<"graph" | "list" | "timeline">(
     !graph.edges.length && graph.nodes.length > 6 ? "list" : "graph"
   )
   const [showDependencies, setShowDependencies] = useState(true)
@@ -96,16 +103,20 @@ export function PipelineView({
           {count > 0 && (
             <CardAction>
               <TabsList aria-label="Job view">
-                <TabsTrigger value="graph">
+                <TabsTrigger value="graph" aria-label="Graph">
                   <HugeiconsIcon
                     icon={HierarchySquare02Icon}
                     aria-hidden="true"
                   />
-                  Graph
+                  <span className="max-sm:sr-only">Graph</span>
                 </TabsTrigger>
-                <TabsTrigger value="list">
+                <TabsTrigger value="list" aria-label="List">
                   <HugeiconsIcon icon={ListViewIcon} aria-hidden="true" />
-                  List
+                  <span className="max-sm:sr-only">List</span>
+                </TabsTrigger>
+                <TabsTrigger value="timeline" aria-label="Timeline">
+                  <HugeiconsIcon icon={TimelineIcon} aria-hidden="true" />
+                  <span className="max-sm:sr-only">Timeline</span>
                 </TabsTrigger>
               </TabsList>
             </CardAction>
@@ -126,6 +137,14 @@ export function PipelineView({
               <TabsContent value="list">
                 <JobList
                   nodes={graph.nodes}
+                  selectedId={selectedId}
+                  onSelect={onSelect}
+                />
+              </TabsContent>
+              <TabsContent value="timeline">
+                <JobTimeline
+                  nodes={graph.nodes}
+                  now={now}
                   selectedId={selectedId}
                   onSelect={onSelect}
                 />

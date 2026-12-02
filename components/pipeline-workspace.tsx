@@ -1,12 +1,6 @@
 "use client"
 
-import {
-  Suspense,
-  use,
-  useEffect,
-  useState,
-  type ComponentProps,
-} from "react"
+import { Suspense, use, useEffect, useState, type ComponentProps } from "react"
 import dynamic from "next/dynamic"
 
 import { AppHeader } from "@/components/app-header"
@@ -26,7 +20,12 @@ const loadWorkspace = () =>
 
 /** Fetch the workspace code while the user is still choosing a repository. */
 export function preloadWorkspace() {
-  void loadWorkspace()
+  if (loaded) return
+  // After the home page has painted and settled; never competes with it.
+  const load = () => void loadWorkspace()
+  if ("requestIdleCallback" in window)
+    requestIdleCallback(load, { timeout: 1500 })
+  else setTimeout(load, 200)
 }
 
 // Deep links server-render through next/dynamic, which also preloads the chunk.

@@ -1,9 +1,17 @@
+import type { Metadata } from "next"
 import { headers } from "next/headers"
 
 import { PipelineWorkspace } from "@/components/pipeline-workspace"
 import { initialRun, type InitialData } from "@/lib/github/initial"
 import { parseLocation } from "@/lib/github/location"
 import { serverGitHubClient, settle } from "@/lib/github/route"
+
+export async function generateMetadata({
+  searchParams,
+}: PageProps<"/">): Promise<Metadata> {
+  const { repository } = parseLocation(await searchParams)
+  return repository ? { title: repository } : {}
+}
 
 export default async function Page({ searchParams }: PageProps<"/">) {
   const location = parseLocation(await searchParams)
