@@ -370,6 +370,20 @@ describe("GitHub response cache", () => {
     expect(fetch).toHaveBeenCalledTimes(4)
   })
 
+  it("filters history by status with its own cache entry", async () => {
+    const { client, fetch } = cachedClient({
+      ...runsRoutes,
+      [`${runsPath}&status=failure`]: emptyRuns,
+    })
+    await client.listRuns(repository, 1)
+    await client.listRuns(repository, 1, { status: "failure" })
+    await client.listRuns(repository, 1, { status: "failure" })
+    expect(
+      fetch.mock.calls.map(([url]) => new URL(String(url)).search)
+    ).toEqual(expect.arrayContaining(["?per_page=20&page=1&status=failure"]))
+    expect(fetch).toHaveBeenCalledTimes(3)
+  })
+
   it("keeps completed attempts and only briefly caches active ones", async () => {
     const jobRoutes = (status: string) => ({
       [repoPath]: () => Response.json(publicRepo),

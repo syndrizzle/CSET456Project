@@ -9,6 +9,7 @@ import {
   type WorkspaceLocation,
 } from "@/lib/github/location"
 import { initialRun, type ResolvedData } from "@/lib/github/initial"
+import type { RunFilter } from "@/lib/github/run-filter"
 import type { RunJobs, RunsPage, WorkflowRun } from "@/lib/github/types"
 import { requestCache } from "@/lib/request-cache"
 
@@ -18,7 +19,7 @@ type RequestState<T> =
   | { state: "error"; message: string; previous?: T }
   | { state: "ready"; data: T }
 
-type Query = { repository: string; page: number }
+type Query = { repository: string; page: number; status: RunFilter | null }
 type HistoryMode = "push" | "replace" | "none"
 
 // Client cache lifetimes (ms). Finished attempts never change, so keep them.
@@ -68,8 +69,11 @@ function writeLocation(location: WorkspaceLocation, mode: HistoryMode) {
   window.history[mode === "push" ? "pushState" : "replaceState"](null, "", url)
 }
 
-const runsKey = (repository: string, page: number) =>
-  `${repository.toLowerCase()}:${page}`
+const runsKey = (
+  repository: string,
+  page: number,
+  status: RunFilter | null = null
+) => `${repository.toLowerCase()}:${page}:${status ?? "all"}`
 const jobsKey = (repository: string, run: WorkflowRun) =>
   `${repository.toLowerCase()}:${run.id}:${run.run_attempt}`
 
@@ -94,11 +98,14 @@ function resolvedState(location: WorkspaceLocation, resolved: ResolvedData) {
 }
 
 /** Keep server-rendered results for later navigation within the session. */
-function adopt(resolved: ReturnType<typeof resolvedState>) {
+function adopt(
+  resolved: ReturnType<typeof resolvedState>,
+  status: RunFilter | null
+) {
   if (resolved.history.state !== "ready") return
   const page = resolved.history.data
   runsCache.seed(
-    runsKey(page.repository, 1),
+    runsKey(page.repository, 1, status),
     Promise.resolve(page),
     () => RUNS_TTL
   )
@@ -110,13 +117,19 @@ function adopt(resolved: ReturnType<typeof resolvedState>) {
     )
 }
 
-function readRuns(repository: string, page: number, fresh = false) {
+function readRuns(
+  repository: string,
+  page: number,
+  status: RunFilter | null,
+  fresh = false
+) {
   return runsCache.get(
-    runsKey(repository, page),
+    runsKey(repository, page, status),
     () =>
       request<RunsPage>("runs", {
         repository,
         page: String(page),
+        ...(status && { status }),
         ...(fresh && { fresh: "1" }),
       }),
     { ttl: () => RUNS_TTL, fresh }
@@ -166,8 +179,16 @@ export function useGitHubRuns(
     () => resolvedData && resolvedState(initial, resolvedData)
   )
   const [query, setQuery] = useState<Query | null>(() =>
-    initial.repository ? { repository: initial.repository, page: 1 } : null
+    initial.repository
+      ? {
+          repository: initial.repository,
+          page: 1,
+          status: initial.status ?? null,
+        }
+      : null
   )
+  // Read by selectRun, which writes the URL outside a render.
+  const status = useRef<RunFilter | null>(initial.status ?? null)
   const [history, setHistory] = useState<RequestState<RunsPage>>(
     () =>
       resolved?.history ??
@@ -193,7 +214,7 @@ export function useGitHubRuns(
     const id = ++jobRequest.current
     const cached = jobsCache.peek(jobsKey(repository, run))
     setSelection(run)
-    writeLocation({ repository, run: run.id }, mode)
+    writeLocation({ repository, run: run.id, status: status.current }, mode)
     // A finished, cached attempt opens instantly with no request at all.
     if (cached && !previous) setJobs({ state: "ready", data: cached })
     else setJobs({ state: "loading", previous: previous ?? cached })
@@ -217,24 +238,37 @@ export function useGitHubRuns(
       run = null,
       mode = "push",
       fresh = false,
-    }: { run?: number | null; mode?: HistoryMode; fresh?: boolean } = {}
+      filter = null,
+    }: {
+      run?: number | null
+      mode?: HistoryMode
+      fresh?: boolean
+      filter?: RunFilter | null
+    } = {}
   ) {
     const id = ++historyRequest.current
     jobRequest.current++
-    const cached = fresh ? undefined : runsCache.peek(runsKey(repository, page))
-    setQuery({ repository, page })
+    status.current = filter
+    const cached = fresh
+      ? undefined
+      : runsCache.peek(runsKey(repository, page, filter))
+    setQuery({ repository, page, status: filter })
     setHistory(cached ? { state: "ready", data: cached } : { state: "loading" })
     setSelection(null)
     setJobs({ state: "idle" })
-    writeLocation({ repository, run }, mode)
+    writeLocation({ repository, run, status: filter }, mode)
     try {
-      const data = await readRuns(repository, page, fresh)
+      const data = await readRuns(repository, page, filter, fresh)
       if (id !== historyRequest.current) return
       setHistory({ state: "ready", data })
       rememberRepository(data.repository)
       const selected = initialRun(data, run)
       if (selected) void selectRun(data.repository, selected)
-      else writeLocation({ repository: data.repository, run: null }, "replace")
+      else
+        writeLocation(
+          { repository: data.repository, run: null, status: filter },
+          "replace"
+        )
     } catch (error) {
       if (id === historyRequest.current)
         setHistory({ state: "error", message: errorMessage(error) })
@@ -249,6 +283,7 @@ export function useGitHubRuns(
 
   function reset(mode: HistoryMode = "push") {
     invalidate()
+    status.current = null
     setQuery(null)
     setHistory({ state: "idle" })
     setSelection(null)
@@ -263,12 +298,16 @@ export function useGitHubRuns(
 
   useEffect(() => {
     if (resolved) {
-      adopt(resolved)
+      adopt(resolved, initial.status ?? null)
       if (resolved.history.state === "ready") {
         const { repository } = resolved.history.data
         rememberRepository(repository)
         writeLocation(
-          { repository, run: resolved.selection?.id ?? null },
+          {
+            repository,
+            run: resolved.selection?.id ?? null,
+            status: initial.status,
+          },
           "replace"
         )
       }
@@ -276,6 +315,7 @@ export function useGitHubRuns(
       void handlers.current.loadRuns(initial.repository, 1, {
         run: initial.run,
         mode: "none",
+        filter: initial.status,
       })
     function onPopState() {
       const location = parseLocation(
@@ -285,6 +325,7 @@ export function useGitHubRuns(
         void handlers.current.loadRuns(location.repository, 1, {
           run: location.run,
           mode: "none",
+          filter: location.status,
         })
       else handlers.current.reset("none")
     }
@@ -300,6 +341,7 @@ export function useGitHubRuns(
   // Live updates: unfinished work quietly refreshes while the tab is visible.
   const repository = history.state === "ready" ? history.data.repository : null
   const page = query?.page ?? 1
+  const filter = query?.status ?? null
   const jobsActive = jobs.state === "ready" && jobs.data.status !== "completed"
   const historyActive =
     history.state === "ready" &&
@@ -318,7 +360,7 @@ export function useGitHubRuns(
         setJobs({ state: "ready", data })
         // The run just finished: pick up its final status and timing.
         if (data.status === "completed") {
-          const runs = await readRuns(repository, page, true)
+          const runs = await readRuns(repository, page, filter, true)
           if (id === jobRequest.current)
             setHistory({ state: "ready", data: runs })
         }
@@ -329,7 +371,7 @@ export function useGitHubRuns(
       }
     }
     return poll(update, ACTIVE_JOBS_POLL)
-  }, [jobsActive, selection, repository, page])
+  }, [jobsActive, selection, repository, page, filter])
 
   useEffect(() => {
     if (!historyActive || !repository) return
@@ -339,7 +381,7 @@ export function useGitHubRuns(
       if (busy || !visible()) return
       busy = true
       try {
-        const data = await readRuns(repository, page, true)
+        const data = await readRuns(repository, page, filter, true)
         if (id === historyRequest.current) setHistory({ state: "ready", data })
       } catch {
         // A failed background update leaves the current list in place.
@@ -348,7 +390,7 @@ export function useGitHubRuns(
       }
     }
     return poll(update, ACTIVE_RUNS_POLL)
-  }, [historyActive, repository, page])
+  }, [historyActive, repository, page, filter])
 
   return { query, history, selection, jobs, loadRuns, selectRun, reset }
 }

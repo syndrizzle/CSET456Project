@@ -3,6 +3,7 @@ import { z } from "zod"
 import { jobSchema, toPipelineGraph, type Job } from "../pipeline/model"
 import type { JsonCache } from "./cache"
 import { resolveDependencies } from "./dependencies"
+import type { RunFilter } from "./run-filter"
 import { parseRepository } from "./repository"
 import type { RunJobs, RunsPage, WorkflowRun } from "./types"
 
@@ -231,16 +232,20 @@ export class GitHubClient {
   async listRuns(
     input: string,
     page: number,
-    { fresh = false }: { fresh?: boolean } = {}
+    {
+      fresh = false,
+      status = null,
+    }: { fresh?: boolean; status?: RunFilter | null } = {}
   ): Promise<RunsPage> {
     const requested = this.parse(input)
+    const filter = status ? `&status=${status}` : ""
     return this.cached(
-      `runs:${requested.toLowerCase()}:${page}`,
+      `runs:${requested.toLowerCase()}:${page}:${status ?? "all"}`,
       fresh,
       async () => {
         // Visibility and history load together; history is discarded unless public.
         const history = this.request(
-          `/repos/${requested}/actions/runs?per_page=${runPageSize}&page=${page}`
+          `/repos/${requested}/actions/runs?per_page=${runPageSize}&page=${page}${filter}`
         ).then(async (response) => ({
           data: await this.read(response, runsSchema),
           hasMore: hasNext(response),

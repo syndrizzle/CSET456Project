@@ -28,7 +28,9 @@ export default async function Page({ searchParams }: PageProps<"/">) {
   if (location.repository) {
     const host = (await headers()).get("host")
     const client = serverGitHubClient(`https://${host}`)
-    const runs = settle(client.listRuns(location.repository, 1))
+    const runs = settle(
+      client.listRuns(location.repository, 1, { status: location.status })
+    )
     initialData = {
       runs,
       jobs: runs.then((page) => {

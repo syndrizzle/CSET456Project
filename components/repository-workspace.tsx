@@ -114,12 +114,19 @@ export default function RepositoryWorkspace({
     loading: history.state === "loading",
     error: history.state === "error" ? history.message : undefined,
     now,
-    onPage: (page) => void loadRuns(repository, page, { mode: "replace" }),
+    filter: query.status,
+    onFilter: (filter) => void loadRuns(repository, 1, { filter }),
+    onPage: (page) =>
+      void loadRuns(repository, page, {
+        mode: "replace",
+        filter: query.status,
+      }),
     onReload: () =>
       void loadRuns(repository, query.page, {
         run: selection?.id,
         mode: "replace",
         fresh: true,
+        filter: query.status,
       }),
     onSelect: (run) => {
       if (run.id !== selection?.id || jobs.state === "error")

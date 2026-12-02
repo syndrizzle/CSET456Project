@@ -30,6 +30,13 @@ import {
 } from "@/components/ui/item"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -44,6 +51,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { formatRelativeTime, formatTimestamp } from "@/lib/format"
+import {
+  parseRunFilter,
+  runFilters,
+  type RunFilter,
+} from "@/lib/github/run-filter"
 import type { WorkflowRun } from "@/lib/github/types"
 import { getState } from "@/lib/pipeline/state"
 import { moveFocus } from "./list-navigation"
@@ -63,6 +75,37 @@ export type RunHistoryProps = {
   onReload: () => void
   onSelect: (run: WorkflowRun) => void
   onPrefetch?: (run: WorkflowRun) => void
+  filter: RunFilter | null
+  onFilter: (filter: RunFilter | null) => void
+}
+
+const ALL = "all"
+const filterItems = [
+  { value: ALL, label: "All runs" },
+  ...Object.entries(runFilters).map(([value, label]) => ({ value, label })),
+]
+
+/** Narrow history to failed, running, succeeded or cancelled runs. */
+function RunFilterSelect({ filter, onFilter, loading }: RunHistoryProps) {
+  return (
+    <Select
+      items={filterItems}
+      value={filter ?? ALL}
+      onValueChange={(value) => onFilter(parseRunFilter(value))}
+      disabled={loading}
+    >
+      <SelectTrigger size="sm" aria-label="Filter runs">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {filterItems.map(({ value, label }) => (
+          <SelectItem key={value} value={value}>
+            {label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
 }
 
 // Hover intent before warming a run, so sweeping across the list stays cheap.
@@ -157,6 +200,7 @@ function RunListBody({
   loading,
   error,
   now,
+  filter,
   onSelect,
   onPrefetch,
 }: RunHistoryProps) {
@@ -171,7 +215,13 @@ function RunListBody({
     )
   if (error) return <CardDescription>Runs are unavailable.</CardDescription>
   if (!runs.length)
-    return <CardDescription>No workflow runs on this page.</CardDescription>
+    return (
+      <CardDescription>
+        {filter
+          ? `No ${runFilters[filter].toLowerCase()} runs on this page.`
+          : "No workflow runs on this page."}
+      </CardDescription>
+    )
   return (
     <ItemGroup aria-label="Workflow runs" onKeyDown={moveFocus}>
       {runs.map((run) => {
@@ -254,7 +304,8 @@ export function RunHistoryCard(props: RunHistoryProps) {
         <CardTitle>
           <h2>Workflow runs</h2>
         </CardTitle>
-        <CardAction>
+        <CardAction className="flex items-center gap-1">
+          <RunFilterSelect {...props} />
           <ReloadRuns {...props} />
         </CardAction>
       </CardHeader>
@@ -298,8 +349,12 @@ export function RunHistorySheet({
             Choose a run from {props.repository}.
           </SheetDescription>
         </SheetHeader>
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-4 px-6 pb-6">
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)_auto] gap-4 px-6 pb-6">
           {search}
+          <div className="flex items-center justify-between gap-2">
+            <RunFilterSelect {...props} />
+            <ReloadRuns {...props} />
+          </div>
           <ScrollArea className="min-h-0">
             <RunListBody
               {...props}
