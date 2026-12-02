@@ -43,3 +43,22 @@ Job requests identify an exact run attempt and page through available jobs up to
 The first workspace read as an unfinished prototype: it opened on demo fixtures, the run history was too narrow and wrapped every line, and job details sat below the fold. At the user's request the demo was removed and the interface rebuilt from generated shadcn primitives (Empty, InputGroup, Sheet, ScrollArea, Kbd, Spinner) without custom component styling.
 
 The app now opens on a centred repository search. A loaded repository becomes a three-pane workspace: run history, the selected run with its jobs graph or list, and the selected job's steps. Narrow screens move the history into a sheet and stack the rest. The URL records the repository and run so views can be shared and navigated with the browser history. Motion is limited to entrances, skeleton replacement and graph camera moves; frequent selections stay instant.
+
+## 2026-12-02: Product performance
+
+rill stopped being a demo: the home page is a repository search, and the workspace is built for repeated, everyday use. Measured against production (rill.sahil.lol, from a ~180 ms RTT connection; Lighthouse 12 with its default simulated throttling):
+
+| Measure | Before | After |
+| --- | --- | --- |
+| Home JS transferred (gzip) | 330 KB | 172 KB |
+| `/api/github/runs` and `/jobs`, repeat requests | 1.0–1.3 s | ~0.18 s (one round trip, edge cache hit) |
+| Deep link: runs and job details visible | ~2.6 s after load, 7.4 s to the graph | in the first paint (~0.7–1.0 s), graph ~0.5 s later |
+| Switching to a hovered run | network request | ~55 ms, no request |
+| Lighthouse home, mobile / desktop | 75 / 79 | 99 / 96 |
+| Lighthouse deep link, mobile / desktop | 78 / 88 | 83 / 91 |
+
+What made the difference, in order of impact: Workers Cache API for GitHub reads with lifetimes by mutability; parallel visibility, history and job requests; deep links rendered on the server (inline when cached, streamed otherwise); zod and the GitHub client kept out of the browser; the workspace, tooltips and React Flow moved out of the home bundle; CSS inlined into the HTML (with a Worker fix for Next's doctype ordering); and removing page entrance animations that delayed Largest Contentful Paint.
+
+Deep-link mobile Lighthouse is limited by HTML size: the page carries the first runs and jobs both as markup and as React data. That is the cost of showing real content in the first paint and was accepted.
+
+Product additions in the same work: a job timeline, status filters for run history, live updates for unfinished runs, run prefetch on hover, keyboard navigation in lists, an installable web app manifest and icons, and branded not-found and error pages.
